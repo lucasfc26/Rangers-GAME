@@ -3,9 +3,8 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { dirname } from "node:path";
 import type { MatchResults } from "@arrow-chaos/shared";
 import type { PlayerProfile } from "../rooms/player-profile.ts";
-import {
-  type Account, createToken, hashToken, type MatchRecord, type MatchSummary, type RankingEntry, type Statistics, type Store,
-} from "./store.ts";
+import { statisticsOf } from "./player-summary.ts";
+import { type Account, createToken, hashToken, type MatchRecord, type PlayedMatch, type RankingEntry, type Store } from "./store.ts";
 
 interface StoredMatch {
   map: string;
@@ -17,7 +16,8 @@ interface StoredMatch {
 }
 
 interface Contents {
-  accounts: (Account & { tokenHash: string })[];
+  /** Files from before titles existed have none. */
+  accounts: (Omit<Account, "title"> & { title?: string; tokenHash: string })[];
   matches: StoredMatch[];
 }
 
@@ -33,7 +33,7 @@ export class FileStore implements Store {
 
   async createAccount(profile: PlayerProfile) {
     const token = createToken();
-    const account = { id: randomUUID(), name: profile.name, character: profile.character };
+    const account = { id: randomUUID(), name: profile.name, character: profile.character, title: "" };
     this.#contents.accounts.push({ ...account, tokenHash: hashToken(token) });
     this.#save();
     return { account, token };
@@ -42,7 +42,7 @@ export class FileStore implements Store {
   async findByToken(token: string): Promise<Account | null> {
     const hash = hashToken(token);
     const found = this.#contents.accounts.find((a) => a.tokenHash === hash);
-    return found ? { id: found.id, name: found.name, character: found.character } : null;
+    return found ? { id: found.id, name: found.name, character: found.character, title: found.title ?? "" } : null;
   }
 
   async updateProfile(accountId: string, profile: PlayerProfile): Promise<void> {
@@ -53,42 +53,35 @@ export class FileStore implements Store {
     this.#save();
   }
 
+  async setTitle(accountId: string, title: string): Promise<void> {
+    const account = this.#contents.accounts.find((a) => a.id === accountId);
+    if (!account) return;
+    account.title = title;
+    this.#save();
+  }
+
   async recordMatch({ map, mode, results, accounts }: MatchRecord): Promise<void> {
     this.#contents.matches.push({ map, mode, playedAt: new Date().toISOString(), results, accounts: [...accounts] });
     this.#save();
   }
 
-  async statistics(accountId: string): Promise<Statistics> {
-    const total = { matches: 0, wins: 0, eliminations: 0, deaths: 0, falls: 0, arrowsFired: 0, arrowsHit: 0, secondsPlayed: 0 };
-    for (const { match, player } of this.#playedBy(accountId)) {
-      total.matches += 1;
-      total.wins += Number(match.results.winners.includes(player.slot));
-      total.secondsPlayed += match.results.durationSeconds;
-      for (const key of ["eliminations", "deaths", "falls", "arrowsFired", "arrowsHit"] as const) total[key] += player[key];
-    }
-    return total;
-  }
-
-  async recentMatches(accountId: string, limit: number): Promise<MatchSummary[]> {
-    return this.#playedBy(accountId)
-      .slice(-limit)
-      .reverse()
-      .map(({ match, player }) => ({
-        map: match.map,
-        mode: match.mode,
-        playedAt: match.playedAt,
-        durationSeconds: match.results.durationSeconds,
-        players: match.results.players.length,
-        placement: player.placement,
-        won: match.results.winners.includes(player.slot),
-        eliminations: player.eliminations,
-      }));
+  async history(accountId: string): Promise<PlayedMatch[]> {
+    return this.#contents.matches.flatMap(({ map, mode, playedAt, results, accounts }) => {
+      const slot = accounts.find(([, id]) => id === accountId)?.[0];
+      const player = results.players.find((p) => p.slot === slot);
+      if (!player) return [];
+      const { character, placement, eliminations, deaths, falls, arrowsFired, arrowsHit } = player;
+      return [{
+        map, mode, playedAt, character, placement, eliminations, deaths, falls, arrowsFired, arrowsHit,
+        durationSeconds: results.durationSeconds, players: results.players.length, won: results.winners.includes(player.slot),
+      }];
+    });
   }
 
   async ranking(limit: number): Promise<RankingEntry[]> {
     const entries = await Promise.all(
       this.#contents.accounts.map(async ({ id, name, character }) => {
-        const { wins, matches, eliminations } = await this.statistics(id);
+        const { wins, matches, eliminations } = statisticsOf(await this.history(id));
         return { name, character, wins, matches, eliminations };
       }),
     );
@@ -99,14 +92,6 @@ export class FileStore implements Store {
   }
 
   async close(): Promise<void> {}
-
-  #playedBy(accountId: string) {
-    return this.#contents.matches.flatMap((match) => {
-      const slot = match.accounts.find(([, id]) => id === accountId)?.[0];
-      const player = match.results.players.find((p) => p.slot === slot);
-      return player ? [{ match, player }] : [];
-    });
-  }
 
   /** Written next to the target and renamed, so a crash never leaves half a file. */
   #save(): void {

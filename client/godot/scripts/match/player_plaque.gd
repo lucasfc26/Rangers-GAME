@@ -46,11 +46,11 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var fill := UiKit.PARCHMENT.lerp(Color("ff9c8a"), _flash)
+	var fill := UiKit.CREAM.lerp(Color("ff9c8a"), _flash)
 	draw_style_box(UiKit.box(Color(fill, 0.92), UiKit.GOLD if _is_me else _border, 12, 3, 0), Rect2(Vector2.ZERO, SIZE))
 	CartoonDraw.disc(self, Vector2(18, 18), 9.0, UiKit.INK)
 	CartoonDraw.disc(self, Vector2(18, 18), 6.5, _color)
-	var font := UiKit.theme().default_font
+	var font := UiKit.font(16)
 	draw_string(font, Vector2(33, 24), _name, HORIZONTAL_ALIGNMENT_LEFT, 104, 15, UiKit.INK)
 	if not _alive:
 		draw_line(Vector2(12, 40), Vector2(SIZE.x - 12, 40), UiKit.RED, 4.0)
@@ -66,4 +66,4 @@ func _draw() -> void:
 	if _weapon >= 0:
 		WeaponArt.weapon(self, GameData.weapon_kind(_weapon)["id"], Vector2(SIZE.x - 22, 40), -0.5, 0.55)
 	if _eliminations > 0:
-		draw_string(font, Vector2(SIZE.x - 78, 46), "⚔ %d" % _eliminations, HORIZONTAL_ALIGNMENT_RIGHT, 36, 14, UiKit.WOOD_DARK)
+		draw_string(font, Vector2(SIZE.x - 78, 46), "⚔ %d" % _eliminations, HORIZONTAL_ALIGNMENT_RIGHT, 36, 14, UiKit.BROWN)

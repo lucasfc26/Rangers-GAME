@@ -6,10 +6,11 @@ Values live in `shared/protocols/protocol.json`; client and server must have the
 
 One Colyseus room type, `arena`. Its room id is the five-character code friends type in. Rooms are private: they are never listed.
 
-`lobby` → `countdown` (3 s) → `playing` → `results` → `lobby`, or `countdown` again for a rematch.
+`lobby` → `loading` → `countdown` (3 s) → `playing` → `results` → `lobby`, or `loading` again for a rematch.
 
 - **Host:** the creator. When the host disconnects, the connected player with the lowest slot takes over.
 - **Start:** host only, at least two connected players, everyone else ready. A rematch from the results screen skips readiness.
+- **Loading** lasts at least 3 seconds and until every connected player reports 100%, but never more than 20 seconds (`shared/configurations/match.json`).
 - **Late arrivals** watch until the next match, unless the host turned that off.
 - **Dropped players** keep their seat for 30 seconds. Their buttons are released meanwhile; the character stays in the arena and can be hit.
 
@@ -23,6 +24,8 @@ One Colyseus room type, `arena`. Its room id is the five-character code friends 
 | `team` | 0 or 1 | everyone, in the lobby |
 | `settings` | partial settings; invalid entries are ignored | host, in the lobby |
 | `start`, `lobby` | none | host |
+| `chat` | text; one line, at most 120 characters, two per second | everyone, in the lobby |
+| `loading` | 0 to 100; only ever goes up | everyone, while loading |
 | `ping` | anything; echoed as `pong` for latency | everyone |
 
 Join and create options: `name`, `character`, an optional account `token`, and for the creator `settings`. An unknown token or an unreachable database never keeps anyone out; that match is just not recorded for them.
@@ -31,7 +34,9 @@ Join and create options: `name`, `character`, an optional account `token`, and f
 
 - **State** every second tick (30 Hz), sent by the simulation itself so it never drifts from the ticks. Players, arrows, weapons, crates, meteors, one digit per platform piece, and the current event, wind and gravity: `server/src/rooms/arena-state.ts`, mirrored field by field in `client/godot/scripts/network/arena_state.gd`.
 - **`events`:** things that happen once, for effects, sounds and the elimination feed: shots, impacts, hits, pickups, breaks, warnings. Losing one never changes the game.
-- **`notice`:** why the host's start was refused.
+- **`notice`:** why the host's start or a chat line was refused.
+- **`chat`:** `{slot, name, text}`. Shown as plain text, never as formatting.
+- **`unlocked`:** ids of the achievements the match just completed, to that player only.
 
 ## Trust
 
@@ -55,8 +60,8 @@ Accounts and statistics are a separate service. The client looks for it beside t
 | Request | Purpose |
 |---|---|
 | `POST /api/accounts` | New guest account; returns its token once |
-| `GET /api/me` | Profile, totals and last matches (`Authorization: Bearer <token>`) |
-| `PATCH /api/me` | Change name or character |
+| `GET /api/me` | Profile, totals, matches per character, achievements and last matches (`Authorization: Bearer <token>`) |
+| `PATCH /api/me` | Change name, character or title. A title needs its achievement, otherwise 403 |
 | `GET /api/ranking` | Accounts by wins |
 | `GET /api/health` | For monitoring |
 
@@ -64,7 +69,8 @@ The server stores only a hash of each token. There are no passwords or e-mail ad
 
 ## SDK notes
 
-The official Colyseus SDK for Godot 0.18.10 is in `client/godot/addons/colyseus`, Windows libraries only. Two workarounds are in place:
+The official Colyseus SDK for Godot 0.18.10 is in `client/godot/addons/colyseus`, Windows libraries only. Three workarounds are in place:
 
 - `Room.connected` is unusable in Godot 4.8 because it collides with `Object.is_connected`; `NetworkSession.is_online` replaces it. The SDK prints two harmless errors about this at start.
+- Freeing a `Client` sometimes blocks the main thread for two seconds, so `NetworkSession` keeps one per address until the game closes. The online tests fail if a frame ever takes that long.
 - Godot copies the library while importing, so two imports at once break each other. `tools/check-all.mjs` imports once before starting parallel tests.

@@ -77,6 +77,10 @@ func _on_state_changed() -> void:
 	if state.phase == "lobby":
 		Scenes.open(self, Scenes.LOBBY)
 		return
+	if state.phase == "loading":
+		# A rematch: other settings, characters and players.
+		Scenes.open(self, Scenes.LOADING)
+		return
 	if state.phase == "countdown" and _hud.phase == "results":
 		_start_round()
 	_clock.observe(state.tick)
@@ -180,7 +184,7 @@ func _process(delta: float) -> void:
 			var past := view.track.at(render_time)
 			view.show_at(past.point, past.data, delta)
 	var can_act: bool = me.inMatch and me.alive and state.phase == "playing"
-	arrows.show_in(_arrows_view, render_time, can_act)
+	arrows.show_in(_arrows_view, render_time)
 	_preview.visible = can_act and arrows.charge() > 0.0
 	if _preview.visible:
 		_preview.show_shot(arrows.preview(), arrows.charge(), predictor.body.feet())

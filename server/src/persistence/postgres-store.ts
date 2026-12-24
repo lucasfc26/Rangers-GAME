@@ -2,9 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import pg from "pg";
 import type { PlayerProfile } from "../rooms/player-profile.ts";
-import {
-  type Account, createToken, hashToken, type MatchRecord, type MatchSummary, type RankingEntry, type Statistics, type Store,
-} from "./store.ts";
+import { type Account, createToken, hashToken, type MatchRecord, type PlayedMatch, type RankingEntry, type Store } from "./store.ts";
 
 const MIGRATIONS = join(import.meta.dirname, "../../migrations");
 /** Any constant: both services migrate on start, one at a time. */
@@ -32,12 +30,12 @@ export class PostgresStore implements Store {
        INSERT INTO profiles (account_id, name, character) SELECT id, $2, $3 FROM account RETURNING account_id AS id`,
       [hashToken(token), name, character],
     );
-    return { account: { id: rows[0]!.id, name, character }, token };
+    return { account: { id: rows[0]!.id, name, character, title: "" }, token };
   }
 
   async findByToken(token: string): Promise<Account | null> {
     const { rows } = await this.#pool.query<Account>(
-      `SELECT a.id, p.name, p.character FROM accounts a JOIN profiles p ON p.account_id = a.id WHERE a.token_hash = $1`,
+      `SELECT a.id, p.name, p.character, p.title FROM accounts a JOIN profiles p ON p.account_id = a.id WHERE a.token_hash = $1`,
       [hashToken(token)],
     );
     return rows[0] ?? null;
@@ -47,6 +45,10 @@ export class PostgresStore implements Store {
     await this.#pool.query("UPDATE profiles SET name = $2, character = $3, updated_at = now() WHERE account_id = $1", [
       accountId, name, character,
     ]);
+  }
+
+  async setTitle(accountId: string, title: string): Promise<void> {
+    await this.#pool.query("UPDATE profiles SET title = $2, updated_at = now() WHERE account_id = $1", [accountId, title]);
   }
 
   async recordMatch({ map, mode, results, accounts }: MatchRecord): Promise<void> {
@@ -77,30 +79,15 @@ export class PostgresStore implements Store {
     }
   }
 
-  async statistics(accountId: string): Promise<Statistics> {
-    const { rows } = await this.#pool.query<Statistics>(
-      `SELECT count(*)::int AS matches,
-              (count(*) FILTER (WHERE mp.won))::int AS wins,
-              coalesce(sum(mp.eliminations), 0)::int AS eliminations,
-              coalesce(sum(mp.deaths), 0)::int AS deaths,
-              coalesce(sum(mp.falls), 0)::int AS falls,
-              coalesce(sum(mp.arrows_fired), 0)::int AS "arrowsFired",
-              coalesce(sum(mp.arrows_hit), 0)::int AS "arrowsHit",
-              coalesce(sum(m.duration_seconds), 0)::int AS "secondsPlayed"
-       FROM match_players mp JOIN matches m ON m.id = mp.match_id WHERE mp.account_id = $1`,
-      [accountId],
-    );
-    return rows[0]!;
-  }
-
-  async recentMatches(accountId: string, limit: number): Promise<MatchSummary[]> {
-    const { rows } = await this.#pool.query<Omit<MatchSummary, "playedAt"> & { playedAt: Date }>(
+  async history(accountId: string): Promise<PlayedMatch[]> {
+    const { rows } = await this.#pool.query<Omit<PlayedMatch, "playedAt"> & { playedAt: Date }>(
       `SELECT m.map, m.mode, m.played_at AS "playedAt", m.duration_seconds AS "durationSeconds",
               (SELECT count(*)::int FROM match_players o WHERE o.match_id = m.id) AS players,
-              mp.placement, mp.won, mp.eliminations
+              mp.character, mp.placement, mp.won, mp.eliminations, mp.deaths, mp.falls,
+              mp.arrows_fired AS "arrowsFired", mp.arrows_hit AS "arrowsHit"
        FROM match_players mp JOIN matches m ON m.id = mp.match_id
-       WHERE mp.account_id = $1 ORDER BY m.id DESC LIMIT $2`,
-      [accountId, limit],
+       WHERE mp.account_id = $1 ORDER BY m.id`,
+      [accountId],
     );
     return rows.map((row) => ({ ...row, playedAt: row.playedAt.toISOString() }));
   }

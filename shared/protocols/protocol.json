@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "rooms": { "arena": "arena" },
   "messages": {
     "input": "input",
@@ -9,9 +9,11 @@
     "settings": "settings",
     "start": "start",
     "lobby": "lobby",
+    "chat": "chat",
+    "loading": "loading",
     "ping": "ping"
   },
-  "serverMessages": { "pong": "pong", "notice": "notice", "events": "events" },
+  "serverMessages": { "pong": "pong", "notice": "notice", "events": "events", "chat": "chat", "unlocked": "unlocked" },
   "buttons": { "left": 1, "right": 2, "jump": 4, "crouch": 8, "sprint": 16, "attack": 32, "interact": 64, "throw": 128, "discard": 256, "taunt": 512 },
   "limits": { "minPlayers": 2, "maxPlayers": 8, "maxQueuedInputs": 8, "maxMessagesPerSecond": 180 },
   "patchRateHz": 30

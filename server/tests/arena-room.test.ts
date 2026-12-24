@@ -192,6 +192,58 @@ test("a shot is synchronized: the arrow leaves the hand, hits, and everyone sees
   await leaveAll(host, guest);
 });
 
+test("the countdown waits until everyone has loaded, but not for someone who never does", async () => {
+  const host = await create();
+  const guest = await join(host.roomId);
+  for (const [guestLoads, ticks] of [[true, 0], [false, 40]] as const) {
+    guest.send("ready", true);
+    await until("readiness", () => host.state.phase === "results" || host.state.players.get(guest.sessionId)?.ready === true);
+    host.send("start");
+    await until("loading", () => host.state.phase === "loading" && guest.state.phase === "loading");
+    const start = host.state.tick;
+    host.send("loading", 100);
+    guest.send("loading", "all of it");
+    guest.send("loading", 45.7);
+    guest.send("loading", 20);
+    await until("the progress", () => host.state.players.get(guest.sessionId)?.loading === 45);
+    assert.equal(host.state.phase, "loading");
+    if (guestLoads) guest.send("loading", 999);
+    await until("the countdown", () => host.state.phase === "countdown");
+    assert.equal(host.state.players.get(guest.sessionId)!.loading, guestLoads ? 100 : 45);
+    assert.ok(host.state.tick - start >= ticks - 4, `waited ${host.state.tick - start} ticks`);
+    if (!guestLoads) break;
+    await until("the match", () => host.state.phase === "playing");
+    const release = hold(guest, Button.right);
+    await until("the results", () => host.state.phase === "results", 8000);
+    release();
+  }
+  await leaveAll(host, guest);
+});
+
+test("chat reaches everyone as clean text, at a readable pace, and only in the lobby", async () => {
+  const host = await create({}, { name: "Ana" });
+  const guest = await join(host.roomId, { name: "Bia" });
+  const heard: unknown[] = [];
+  const notices: string[] = [];
+  host.onMessage("chat", (line: unknown) => heard.push(line));
+  guest.onMessage("notice", (reason: string) => notices.push(reason));
+  guest.send("chat", "  oi\n\u0000 gente ");
+  guest.send("chat", "rápido demais");
+  guest.send("chat", { text: "nope" });
+  await until("the refusal", () => notices.length === 1);
+  await until("the message", () => heard.length === 1);
+  assert.deepEqual(notices, ["chat_too_fast"]);
+  assert.deepEqual(heard, [{ slot: 1, name: "Bia", text: "oi gente" }]);
+  host.send("chat", "x".repeat(500));
+  await until("the long message", () => heard.length === 2);
+  assert.equal((heard[1] as { text: string }).text.length, MATCH.chat.maxLength);
+  await startMatch(host, guest);
+  host.send("chat", "still there?");
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.equal(heard.length, 2);
+  await leaveAll(host, guest);
+});
+
 test("team battles need players on both teams", async () => {
   const host = await create({ mode: "team_battle" });
   const guest = await join(host.roomId);

@@ -64,7 +64,7 @@ func _ready() -> void:
 
 ## Volumes run from 0 to 1.
 func apply_volumes() -> void:
-	for entry: Array in [["Music", Settings.music_volume], ["Effects", Settings.effects_volume], ["Interface", Settings.interface_volume]]:
+	for entry: Array in [["Music", Settings.music_volume * float(Settings.music_on)], ["Effects", Settings.effects_volume * float(Settings.effects_on)], ["Interface", Settings.interface_volume]]:
 		var bus := AudioServer.get_bus_index(entry[0])
 		AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(entry[1], 0.0001)))
 		AudioServer.set_bus_mute(bus, float(entry[1]) <= 0.0)

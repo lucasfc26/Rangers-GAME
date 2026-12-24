@@ -1,6 +1,6 @@
 class_name ArrowsView
 extends Node2D
-## Draws every arrow that is not in someone's bow, plus the collect prompt for the local player.
+## Draws every arrow that is not in someone's bow.
 
 const GLOW := Color("ffe98a")
 
@@ -12,8 +12,6 @@ class Entry:
 	var flying: bool
 	## Stuck in the ground rather than falling.
 	var resting: bool
-	## The local player can collect it now.
-	var in_reach: bool
 
 
 ## What to draw; the owner refills it every frame.
@@ -22,7 +20,7 @@ var entries: Array[Entry] = []
 var _clock := 0.0
 
 
-func add(tip: Vector2, arrow: ArenaArrow, in_reach: bool) -> void:
+func add(tip: Vector2, arrow: ArenaArrow) -> void:
 	if arrow.phase == ArenaArrow.Phase.HELD or arrow.phase == ArenaArrow.Phase.LOST:
 		return
 	var entry := Entry.new()
@@ -30,7 +28,6 @@ func add(tip: Vector2, arrow: ArenaArrow, in_reach: bool) -> void:
 	entry.heading = arrow.heading()
 	entry.flying = arrow.phase == ArenaArrow.Phase.FLYING
 	entry.resting = arrow.phase == ArenaArrow.Phase.RESTING
-	entry.in_reach = in_reach
 	entries.append(entry)
 
 
@@ -54,8 +51,6 @@ func _draw() -> void:
 			tip.y -= 5.0
 			sink = 0.0
 		CartoonDraw.arrow(self, tip + Vector2.from_angle(entry.heading) * sink, entry.heading)
-		if entry.in_reach:
-			CartoonDraw.key_prompt(self, tip + Vector2(0.0, -66.0 + 3.0 * sin(_clock * 5.0)), "E")
 
 
 func _draw_trail(tip: Vector2, heading: float) -> void:

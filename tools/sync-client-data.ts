@@ -15,6 +15,7 @@ const root = join(import.meta.dirname, "..");
 const shared = (path: string): string => readFileSync(join(root, "shared", path), "utf8");
 
 const outputs = new Map<string, string>([
+  ["data/achievements.json", shared("configurations/achievements.json")],
   ["data/arrow.json", shared("configurations/arrow.json")],
   ["data/match.json", shared("configurations/match.json")],
   ["data/weapons.json", shared("configurations/weapons.json")],

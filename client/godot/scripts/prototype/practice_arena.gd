@@ -48,16 +48,17 @@ func _ready() -> void:
 
 	player = simulation.add_player(PLAYER_ID, _map.spawns[PLAYER_SPAWNS[0]])
 	simulation.give_starting_arrow(player)
+	simulation.add_arrow(_map.spawns[SPARE_ARROW_SPAWN])
 	for spawn: int in DUMMY_SPAWNS:
 		_add_dummy(_map.spawns[spawn])
-	simulation.add_arrow(_map.spawns[SPARE_ARROW_SPAWN])
 	_remember_arrows()
 	_respawn()
 
 
-## Targets are ordinary players without input or an arrow.
+## Targets are ordinary players without input. Holding an arrow keeps them from collecting yours.
 func _add_dummy(at: Vector2) -> void:
 	var target := simulation.add_player(simulation.players.size(), at)
+	simulation.give_starting_arrow(target)
 	var view := TrainingDummy.new()
 	view.position = at
 	_targets.add_child(view)
@@ -133,10 +134,9 @@ func _remember_arrows() -> void:
 
 func _process(delta: float) -> void:
 	_arrows.entries.clear()
-	var in_reach := simulation.arrow_in_reach(player)
 	for arrow: ArenaArrow in simulation.arrows:
 		var tip := _previous_tips[arrow.id].lerp(arrow.tip(), Engine.get_physics_interpolation_fraction())
-		_arrows.add(tip, arrow, arrow == in_reach)
+		_arrows.add(tip, arrow)
 	var body := player.body
 	var feet := _previous_feet.lerp(body.feet(), Engine.get_physics_interpolation_fraction())
 	var armed := simulation.arrow_held_by(PLAYER_ID) != null

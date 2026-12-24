@@ -1,6 +1,6 @@
 {
  "knight": {
-  "portrait": [-114, -286.33, 277, 289],
+  "portrait": [-114, -286.33, 257, 289],
   "back_follows": "chest",
   "pivots": {
    "back": [1.67, -126.67],

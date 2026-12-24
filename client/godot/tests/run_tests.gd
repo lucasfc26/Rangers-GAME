@@ -273,23 +273,21 @@ func _test_scene_combat(game: PracticeArena) -> bool:
 	_check(game.shots == 1, "nothing is fired without an arrow")
 
 	game.player.body = PlayerBody.at(Vector2(own.x, own.y))
-	await _ticks(5)
-	_check(own.holder == -1, "touching an arrow does not collect it")
-	await _tap_interact()
-	_check(own.holder == 0, "the interact key collects the arrow")
+	await _ticks(2)
+	_check(own.holder == 0, "touching an arrow collects it")
 
 	var spare := game.simulation.arrows[1]
 	game.player.body = PlayerBody.at(Vector2(spare.x, spare.y))
-	await _tap_interact()
+	await _ticks(5)
 	_check(spare.holder == -1 and own.holder == 0, "a second arrow cannot be collected")
 
 	# Shooting the ground plays the sound of what was hit.
 	game.player.body = PlayerBody.at(Vector2(1300, 670))
 	await _ticks(3)
-	_mouse_button(true, Vector2(1300, 890))
+	_mouse_button(true, Vector2(1400, 700))
 	await _ticks(5)
-	_mouse_button(false, Vector2(1300, 890))
-	await _ticks(20)
+	_mouse_button(false, Vector2(1400, 700))
+	await _ticks(30)
 	_check(game.shots == 2 and own.phase == ArenaArrow.Phase.RESTING, "an arrow shot at the ground stays there")
 	return true
 
@@ -303,13 +301,6 @@ func _test_character_art() -> void:
 		for part: StringName in [&"eyes_shut", &"eyes_hurt", &"eyes_out"]:
 			_check(art.has(part), "%s has %s" % [id, part])
 		_check(art.portrait != null, "%s has a portrait" % id)
-
-
-func _tap_interact() -> void:
-	Input.action_press(&"interact")
-	await _ticks(3)
-	Input.action_release(&"interact")
-	await _ticks(3)
 
 
 func _mouse_button(pressed: bool, at: Vector2) -> void:

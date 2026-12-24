@@ -16,7 +16,7 @@ var _notice: Label
 var _clock: Label
 var _latency: Label
 var _warning := HazardBanner.new()
-var _menu: PanelContainer
+var _menu: Control
 var _results := ResultsPanel.new()
 var _center_time := 0.0
 var _online := true
@@ -52,6 +52,7 @@ func _ready() -> void:
 	_root.add_child(_warning)
 	_results.hide()
 	_results.leave_requested.connect(leave_requested.emit)
+	Net.achievements_unlocked.connect(_results.show_unlocked)
 	_root.add_child(_results)
 
 
@@ -144,7 +145,11 @@ func announce_stage(stage: int) -> void:
 
 func show_latency(rtt_ms: float) -> void:
 	_latency.text = "%d ms" % roundi(rtt_ms)
-	_latency.modulate = Color("9df08a") if rtt_ms < 80.0 else (UiKit.GOLD if rtt_ms < 160.0 else Color("ff8a7a"))
+	_latency.modulate = latency_color(rtt_ms)
+
+
+static func latency_color(rtt_ms: float) -> Color:
+	return Color("9df08a") if rtt_ms < 80.0 else (UiKit.GOLD if rtt_ms < 160.0 else Color("ff8a7a"))
 
 
 func show_connection(online: bool) -> void:
@@ -162,20 +167,27 @@ func toggle_menu() -> void:
 		return
 	if phase == "results":
 		return
-	_menu = PanelContainer.new()
-	_menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_menu.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_menu.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_menu.custom_minimum_size.x = 400
+	_menu = Control.new()
+	_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_menu.add_child(UiKit.place(UiKit.panel(ArtBox.frame(UiKit.CREAM)), Rect2(320, 150, 960, 610)))
+	_menu.add_child(UiKit.place(UiKit.plate("header_navy", tr("match.menu"), 32), Rect2(590, 118, 420, 68)))
 	var rows := VBoxContainer.new()
-	_menu.add_child(rows)
-	rows.add_child(UiKit.label(tr("match.menu"), 34))
-	rows.add_child(UiKit.label(tr("match.menu_note"), 18))
+	rows.add_theme_constant_override(&"separation", 16)
+	_menu.add_child(UiKit.place(rows, Rect2(360, 196, 880, 530)))
+	var note := UiKit.heading(tr("match.menu_note"), 21, UiKit.RED.darkened(0.15))
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rows.add_child(note)
 	var form := SettingsForm.new()
-	form.in_match = true
-	form.closed.connect(close_menu)
+	form.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rows.add_child(form)
-	rows.add_child(UiKit.tint(UiKit.button(tr("lobby.leave"), leave_requested.emit), UiKit.RED))
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override(&"separation", 24)
+	rows.add_child(actions)
+	for entry: Array in [["match.resume", close_menu, "pointed_green"], ["lobby.leave_match", leave_requested.emit, "button_red"]]:
+		var button := UiKit.button(tr(entry[0]), entry[1], entry[2])
+		button.custom_minimum_size = Vector2(330, 60)
+		actions.add_child(button)
 	_root.add_child(_menu)
 
 

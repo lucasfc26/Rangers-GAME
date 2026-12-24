@@ -1,48 +1,79 @@
 class_name ResultsPanel
-extends PanelContainer
+extends Control
 ## Winner and ranking after a match, with rematch and lobby actions for the host.
 
 signal leave_requested
 
-var _title: Label
+const FRAME := Rect2(280, 130, 1040, 740)
+
+var _title: PanelContainer
 ## The winners, celebrating.
 var _podium := HBoxContainer.new()
 var _table: GridContainer
 var _duration: Label
 var _host_actions: HBoxContainer
 var _waiting: Label
+var _unlocked := VBoxContainer.new()
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	grow_horizontal = Control.GROW_DIRECTION_BOTH
-	grow_vertical = Control.GROW_DIRECTION_BOTH
-	custom_minimum_size.x = 860
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(UiKit.place(UiKit.panel(ArtBox.frame(UiKit.CREAM)), FRAME))
+	_title = UiKit.plate("title_ribbon", "", 40, Color("fbe3ae"), 150.0)
+	add_child(_title)
 	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override(&"separation", 16)
-	add_child(rows)
-	_title = UiKit.label("", 42, UiKit.RED)
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rows.add_child(_title)
+	rows.alignment = BoxContainer.ALIGNMENT_CENTER
+	rows.add_theme_constant_override(&"separation", 10)
+	add_child(UiKit.place(rows, FRAME.grow_individual(-44, -72, -44, -34)))
 	_podium.alignment = BoxContainer.ALIGNMENT_CENTER
 	rows.add_child(_podium)
+	var back := UiKit.panel(UiKit.box(UiKit.SAND, UiKit.SAND_DARK, 12, 2, 12))
+	rows.add_child(back)
 	_table = GridContainer.new()
-	_table.add_theme_constant_override(&"h_separation", 24)
-	rows.add_child(_table)
-	_duration = UiKit.label("", 16, UiKit.WOOD_DARK)
+	_table.add_theme_constant_override(&"h_separation", 22)
+	_table.add_theme_constant_override(&"v_separation", 3)
+	back.add_child(_table)
+	_duration = UiKit.label("", 17, UiKit.BROWN)
 	_duration.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rows.add_child(_duration)
-	_host_actions = HBoxContainer.new()
-	_host_actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	_host_actions.add_child(UiKit.tint(UiKit.button(tr("results.rematch"), func() -> void: Net.send_start()), UiKit.GREEN))
-	_host_actions.add_child(UiKit.button(tr("results.lobby"), func() -> void: Net.send_return_to_lobby()))
-	rows.add_child(_host_actions)
-	_waiting = UiKit.label(tr("results.wait"), 20)
+	_waiting = UiKit.heading(tr("results.wait"), 21)
 	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rows.add_child(_waiting)
-	var leave := UiKit.button(tr("lobby.leave"), leave_requested.emit)
-	leave.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	rows.add_child(leave)
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override(&"separation", 18)
+	rows.add_child(actions)
+	_host_actions = HBoxContainer.new()
+	_host_actions.add_theme_constant_override(&"separation", 18)
+	_host_actions.add_child(_action("results.rematch", func() -> void: Net.send_start(), "pointed_gold"))
+	_host_actions.add_child(_action("results.lobby", func() -> void: Net.send_return_to_lobby(), "pointed_blue"))
+	actions.add_child(_host_actions)
+	actions.add_child(_action("lobby.leave", leave_requested.emit, "button_red"))
+	add_child(UiKit.place(_unlocked, Rect2(20, 150, 250, 600)))
+
+
+func _action(key: String, action: Callable, piece: String) -> Button:
+	var button := UiKit.button(tr(key), action, piece)
+	button.custom_minimum_size = Vector2(250, 58)
+	return button
+
+
+## Medals beside the panel for what this match completed.
+func show_unlocked(ids: Array) -> void:
+	for definition: Dictionary in GameData.achievements():
+		if not ids.has(definition["id"]):
+			continue
+		var card := UiKit.panel(UiKit.box(Color("ffe9a8"), UiKit.GOLD, 12, 4, 10))
+		var rows := VBoxContainer.new()
+		card.add_child(rows)
+		rows.add_child(UiKit.art("medal_%s" % definition["group"], Vector2(92, 92)))
+		for line: Label in [UiKit.label(tr("results.unlocked"), 16), UiKit.heading(tr("achievement.%s" % definition["id"]), 21)]:
+			line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			rows.add_child(line)
+		_unlocked.add_child(card)
+	Sound.play_interface("ready")
 
 
 func set_host(is_host: bool) -> void:
@@ -59,13 +90,17 @@ func show_results(results: Dictionary) -> void:
 		child.queue_free()
 	for player: Dictionary in results["players"]:
 		if results["winners"].has(player["slot"]):
-			var winner := CharacterPreview.new(Vector2(110, 118), 1.45)
+			var winner := CharacterPreview.new(Vector2(180, 170), 3.0)
 			winner.show_character(player["character"], CharacterView.Gesture.VICTORY)
 			_podium.add_child(winner)
-	if names.is_empty():
-		_title.text = tr("results.draw")
-	else:
-		_title.text = tr("results.wins" if names.size() == 1 else "results.team_wins") % ", ".join(names)
+	var text := tr("results.draw")
+	if not names.is_empty():
+		text = tr("results.wins" if names.size() == 1 else "results.team_wins") % ", ".join(names)
+	var title: Label = _title.get_node("Text")
+	title.text = text
+	title.add_theme_font_size_override(&"font_size", 40 if text.length() < 26 else 26)
+	_title.size = Vector2(maxf(_title.get_combined_minimum_size().x, 640.0), 128)
+	_title.position = Vector2(800.0 - _title.size.x / 2.0, 66)
 	for child: Node in _table.get_children():
 		child.queue_free()
 	_fill_table(results)
@@ -74,7 +109,7 @@ func show_results(results: Dictionary) -> void:
 func _fill_table(results: Dictionary) -> void:
 	_table.columns = 8
 	for heading: String in ["", "", "eliminations", "deaths", "lives", "accuracy", "arrows", "falls"]:
-		_table.add_child(_cell(tr("results.%s" % heading) if not heading.is_empty() else "", 16, UiKit.WOOD_DARK))
+		_table.add_child(_cell(tr("results.%s" % heading) if not heading.is_empty() else "", 16, UiKit.BROWN))
 	for player: Dictionary in results["players"]:
 		var fired := int(player["arrowsFired"])
 		var accuracy := "%d%%" % roundi(100.0 * player["arrowsHit"] / fired) if fired > 0 else "–"

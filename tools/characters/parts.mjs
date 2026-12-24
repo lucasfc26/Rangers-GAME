@@ -7,10 +7,15 @@
 //   fill   colour for the rest, which something else covered in the drawing
 //   paint  [points, colour] patches over leftovers of arms and bows; without a colour, blended from around
 
+// `swap` replaces a detail of the whole drawing with one from another character: `erase` is cleared here,
+// `take` is copied from there, moved by `shift` sheet pixels.
+
 export const characters = {
   knight: {
     box: [36, 8, 302, 300],
     feet: [375, 880],
+    // The sheet has a boxing glove on this arrow.
+    swap: { erase: [[692, 360], [890, 360], [890, 525], [692, 525]], from: "goblin", take: [[714, 420], [840, 420], [840, 520], [714, 520]], shift: [-7, -3] },
     // The plume rises over the card's edge into the sky.
     above: { line: 43, allow: [[195, 46], [200, 18], [240, 14], [300, 32], [322, 46]] },
     seeds: [[205, 185], [570, 330], [540, 440], [590, 600], [560, 650], [500, 620], [545, 540], [530, 420]],

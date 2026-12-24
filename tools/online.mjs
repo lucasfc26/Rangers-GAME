@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 const root = join(import.meta.dirname, "..");
 const own = process.argv.slice(2);
-const user = own.filter((argument) => argument.startsWith("--out="));
+const user = own.filter((argument) => /^--(out|part)=/.test(argument));
 const staged = own.includes("--staged");
 const engine = own.filter((argument) => !user.includes(argument) && argument !== "--staged");
 const port = 26590 + 2 * Math.floor(Math.random() * 150);
@@ -20,7 +20,7 @@ await new Promise((resolve, reject) => {
 });
 const client = spawn(
   process.execPath,
-  [join(root, "tools/godot.mjs"), ...engine, "--", `--server=ws://localhost:${port}`, ...user],
+  [join(root, "tools/godot.mjs"), ...engine, "--", `--server=ws://localhost:${port}`, "--sandbox", ...user],
   { cwd: root, stdio: "inherit" },
 );
 client.once("exit", (code) => {

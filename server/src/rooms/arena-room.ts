@@ -17,9 +17,10 @@ import type { MatchEntrant } from "../entities/fighter.ts";
 import { MAPS } from "../maps/map-registry.ts";
 import { InputQueue } from "../networking/input-queue.ts";
 import { Match } from "../simulation/match.ts";
+import { unlockedBy } from "../persistence/player-summary.ts";
 import type { Store } from "../persistence/store.ts";
 import { ArenaState, PlayerState } from "./arena-state.ts";
-import { parseProfile } from "./player-profile.ts";
+import { cleanText, parseProfile } from "./player-profile.ts";
 import { publishArrows, publishEnvironment, publishFighter, publishItems } from "./publish.ts";
 import { createRoomCode } from "./room-code.ts";
 
@@ -30,11 +31,14 @@ interface Member {
   accountId: string | null;
   state: PlayerState;
   inputs: InputQueue;
+  /** Tick of their latest chat line. */
+  chattedAt: number;
 }
 
 /** Result of onAuth. */
 interface Seat {
   accountId: string | null;
+  title: string;
 }
 
 /**
@@ -51,12 +55,14 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
   override maxMessagesPerSecond = LIMITS.maxMessagesPerSecond;
   override state = new ArenaState();
 
-  /** Tests shorten this. */
+  /** Tests shorten these. */
+  protected loading = MATCH.loading;
   protected countdownTicks = MATCH.countdownTicks;
 
   readonly #members = new Map<string, Member>();
   #settings: MatchSettings = defaultSettings();
   #match: Match | null = null;
+  #loadingTicks = 0;
   #resultsTicks = 0;
   /** Account by slot for the running match; kept when a player leaves early. */
   #accounts = new Map<number, string>();
@@ -92,6 +98,12 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     this.onMessage(ClientMessage.settings, (client, payload: unknown) => {
       if (this.#isHost(client) && this.state.phase === "lobby") this.#applySettings(payload);
     });
+    this.onMessage(ClientMessage.chat, (client, payload: unknown) => this.#chat(client, payload));
+    this.onMessage(ClientMessage.loading, (client, payload: unknown) => {
+      const member = this.#members.get(client.sessionId);
+      if (!member || this.state.phase !== "loading" || typeof payload !== "number") return;
+      member.state.loading = Math.max(member.state.loading, Math.min(Math.floor(payload) || 0, 100));
+    });
     this.onMessage(ClientMessage.start, (client) => this.#requestStart(client));
     this.onMessage(ClientMessage.lobby, (client) => {
       if (this.#isHost(client) && this.state.phase === "results") this.#returnToLobby();
@@ -105,12 +117,12 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
   /** An account is optional: an unknown token or a database problem never keeps anyone from playing. */
   override async onAuth(_client: Client, options: unknown): Promise<Seat> {
     const token = (options as { token?: unknown } | null)?.token;
-    if (typeof token !== "string" || !ArenaRoom.store) return { accountId: null };
+    if (typeof token !== "string" || !ArenaRoom.store) return { accountId: null, title: "" };
     const account = await ArenaRoom.store.findByToken(token).catch((error: unknown) => {
       console.error("Could not look up an account:", error);
       return null;
     });
-    return { accountId: account?.id ?? null };
+    return { accountId: account?.id ?? null, title: account?.title ?? "" };
   }
 
   override onJoin(client: Client, options: unknown, seat?: Seat): void {
@@ -127,13 +139,15 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     state.team = teamSizes[1]! < teamSizes[0]! ? 1 : 0;
     state.ready = false;
     state.connected = true;
+    state.loading = 0;
     state.inMatch = false;
     state.alive = false;
     state.lastInputSeq = 0;
     // A second window with the same account plays as a guest, so nothing is counted twice.
     const known = [...this.#members.values()].some((m) => m.accountId === seat?.accountId);
     const accountId = known ? null : (seat?.accountId ?? null);
-    this.#members.set(client.sessionId, { accountId, state, inputs: new InputQueue(LIMITS.maxQueuedInputs) });
+    state.title = accountId ? seat!.title : "";
+    this.#members.set(client.sessionId, { accountId, state, inputs: new InputQueue(LIMITS.maxQueuedInputs), chattedAt: -Infinity });
     this.state.players.set(client.sessionId, state);
     this.#electHost();
   }
@@ -197,6 +211,18 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     member.state.character = profile.character;
   }
 
+  #chat(client: Client, payload: unknown): void {
+    const member = this.#members.get(client.sessionId);
+    const text = cleanText(payload, MATCH.chat.maxLength);
+    if (!member || this.state.phase !== "lobby" || text === "") return;
+    if (this.state.tick - member.chattedAt < MATCH.chat.minGapTicks) {
+      client.send(ServerMessage.notice, "chat_too_fast");
+      return;
+    }
+    member.chattedAt = this.state.tick;
+    this.broadcast(ServerMessage.chat, { slot: member.state.slot, name: member.state.name, text });
+  }
+
   #hasTeams(): boolean {
     return this.#settings.mode === "team_battle";
   }
@@ -227,6 +253,7 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     const entrants: Member[] = [];
     for (const member of this.#members.values()) {
       member.state.ready = false;
+      member.state.loading = 0;
       member.state.inMatch = member.state.connected;
       member.state.alive = member.state.connected;
       if (member.state.connected) entrants.push(member);
@@ -246,8 +273,8 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     this.state.results = "";
     this.state.elapsed = 0;
     this.state.overtime = false;
-    this.state.countdown = this.countdownTicks;
-    this.#setPhase("countdown");
+    this.#loadingTicks = 0;
+    this.#setPhase("loading");
     if (!this.#settings.allowSpectators) void this.lock();
   }
 
@@ -279,7 +306,9 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
       const combatant = this.#match?.fighter(state.slot)?.combatant;
       if (combatant) combatant.input = { buttons: input.buttons, aim: input.aim };
     }
-    if (this.state.phase === "countdown") {
+    if (this.state.phase === "loading") {
+      this.#stepLoading();
+    } else if (this.state.phase === "countdown") {
       this.state.countdown -= 1;
       if (this.state.countdown === 0) this.#setPhase("playing");
     } else if (this.state.phase === "playing") {
@@ -288,6 +317,15 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
       this.#resultsTicks += 1;
       if (this.#resultsTicks >= MATCH.resultsSeconds * MOVEMENT.tickRate) this.#returnToLobby();
     }
+  }
+
+  /** Waits for everyone who is connected, but not forever, and long enough to read a tip. */
+  #stepLoading(): void {
+    this.#loadingTicks += 1;
+    const waiting = [...this.#members.values()].some(({ state }) => state.inMatch && state.connected && state.loading < 100);
+    if (this.#loadingTicks < (waiting ? this.loading.maxTicks : this.loading.minTicks)) return;
+    this.state.countdown = this.countdownTicks;
+    this.#setPhase("countdown");
   }
 
   #stepMatch(match: Match): void {
@@ -306,9 +344,23 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
   #saveResults(results: MatchResults): void {
     if (!ArenaRoom.store || this.#accounts.size === 0) return;
     const { map, mode } = this.#settings;
-    ArenaRoom.store.recordMatch({ map, mode, results, accounts: this.#accounts }).catch((error: unknown) => {
-      console.error("Could not save a match:", error);
-    });
+    const accounts = this.#accounts;
+    ArenaRoom.store
+      .recordMatch({ map, mode, results, accounts })
+      .then(() => this.#announceAchievements(new Set(accounts.values())))
+      .catch((error: unknown) => console.error("Could not save a match:", error));
+  }
+
+  /** Tells each player what the match they just finished unlocked. */
+  async #announceAchievements(accounts: ReadonlySet<string>): Promise<void> {
+    for (const client of this.clients) {
+      const accountId = this.#members.get(client.sessionId)?.accountId;
+      if (!accountId || !accounts.has(accountId)) continue;
+      const history = await ArenaRoom.store!.history(accountId);
+      const before = new Set(unlockedBy(history.slice(0, -1)));
+      const unlocked = unlockedBy(history).filter((id) => !before.has(id));
+      if (unlocked.length > 0) client.send(ServerMessage.unlocked, unlocked);
+    }
   }
 
   #publish(match: Match): void {

@@ -8,7 +8,8 @@ import type { MatchResults } from "@arrow-chaos/shared";
 import { createApi } from "../src/api/http-api.ts";
 import { FileStore } from "../src/persistence/file-store.ts";
 import { PostgresStore } from "../src/persistence/postgres-store.ts";
-import type { Store } from "../src/persistence/store.ts";
+import { achievementsOf, charactersOf, statisticsOf, unlockedBy } from "../src/persistence/player-summary.ts";
+import type { PlayedMatch, Store } from "../src/persistence/store.ts";
 import { ArenaRoom } from "../src/rooms/arena-room.ts";
 import { startMatch, until, useServer } from "./room-harness.ts";
 
@@ -22,23 +23,26 @@ async function checkStore(store: Store): Promise<void> {
   const ana = await store.createAccount({ name: "Ana", character: "mage" });
   const rui = await store.createAccount({ name: "Rui", character: "dwarf" });
   assert.notEqual(ana.token, rui.token);
-  assert.deepEqual(await store.findByToken(ana.token), { id: ana.account.id, name: "Ana", character: "mage" });
+  assert.deepEqual(await store.findByToken(ana.token), { id: ana.account.id, name: "Ana", character: "mage", title: "" });
   assert.equal(await store.findByToken("nobody-has-this-token"), null);
   await store.updateProfile(ana.account.id, { name: "Ana B", character: "rogue" });
   assert.equal((await store.findByToken(ana.token))!.name, "Ana B");
 
-  const none = await store.statistics(ana.account.id);
-  assert.ok(Object.values(none).every((value) => value === 0));
+  assert.deepEqual(await store.history(ana.account.id), []);
   const accounts = new Map([[0, ana.account.id], [1, rui.account.id]]);
   await store.recordMatch({ map: "skyfall", mode: "chaos", results: RESULTS, accounts });
   await store.recordMatch({ map: "wildwood", mode: "last_standing", results: { ...RESULTS, winners: [0] }, accounts });
-  assert.deepEqual(await store.statistics(ana.account.id), {
-    matches: 2, wins: 1, eliminations: 2, deaths: 2, falls: 2, arrowsFired: 20, arrowsHit: 8, secondsPlayed: 180,
+  const history = await store.history(ana.account.id);
+  const { playedAt, ...latest } = history[1]!;
+  assert.deepEqual(history.map((m) => m.map), ["skyfall", "wildwood"]);
+  assert.deepEqual(latest, {
+    map: "wildwood", mode: "last_standing", durationSeconds: 90, players: 3, character: "knight", placement: 2, won: true,
+    eliminations: 1, deaths: 1, falls: 1, arrowsFired: 10, arrowsHit: 4,
   });
-  const recent = await store.recentMatches(ana.account.id, 1);
-  assert.equal(recent.length, 1);
-  assert.ok(recent[0]!.map === "wildwood" && recent[0]!.won && recent[0]!.players === 3 && recent[0]!.placement === 2);
-  assert.ok(Date.now() - Date.parse(recent[0]!.playedAt) < 60_000);
+  assert.ok(Date.now() - Date.parse(playedAt) < 60_000);
+  assert.equal((await store.findByToken(ana.token))!.title, "");
+  await store.setTitle(ana.account.id, "first_blood");
+  assert.equal((await store.findByToken(ana.token))!.title, "first_blood");
   assert.deepEqual((await store.ranking(10)).map((e) => [e.name, e.wins, e.eliminations]), [["Rui", 1, 6], ["Ana B", 1, 2]]);
   await store.close();
 }
@@ -61,6 +65,32 @@ test("the file store survives a restart and never writes tokens", async () => {
   } finally {
     rmSync(folder, { recursive: true });
   }
+});
+
+const played = (match: Partial<PlayedMatch>): PlayedMatch => ({
+  map: "skyfall", mode: "last_standing", playedAt: "", durationSeconds: 60, players: 4, character: "mage", placement: 2, won: false,
+  eliminations: 0, deaths: 1, falls: 0, arrowsFired: 0, arrowsHit: 0, ...match,
+});
+
+test("statistics, characters and achievements come from the matches played", () => {
+  const history = [
+    played({ won: true, eliminations: 2, arrowsFired: 10, arrowsHit: 5 }),
+    played({ won: true, character: "goblin", mode: "team_battle", arrowsFired: 7, arrowsHit: 7 }),
+    played({ won: true, map: "wildwood", players: 8, eliminations: 3 }),
+    played({ character: "goblin", arrowsFired: 20, arrowsHit: 9 }),
+    played({ won: true, mode: "chaos" }),
+  ];
+  assert.deepEqual(statisticsOf(history), {
+    matches: 5, wins: 4, eliminations: 5, deaths: 5, falls: 0, arrowsFired: 37, arrowsHit: 21, secondsPlayed: 300,
+  });
+  assert.deepEqual(charactersOf(history), [{ character: "mage", matches: 3, wins: 3 }, { character: "goblin", matches: 2, wins: 1 }]);
+  const values = Object.fromEntries(achievementsOf(history).map((a) => [a.metric, a.value]));
+  assert.deepEqual(values, {
+    eliminations: 5, bestEliminations: 3, arrowsHit: 21, sharpMatches: 1, wins: 4, charactersPlayed: 2, charactersWon: 2,
+    bestCharacterWins: 3, bestStreak: 3, teamWins: 1, fullRoomWins: 1, mapsWon: 2, chaosWins: 1, matches: 5,
+  });
+  assert.deepEqual(unlockedBy(history), ["first_blood", "triple", "first_win", "on_fire", "full_house"]);
+  assert.deepEqual(unlockedBy([]), []);
 });
 
 const store = new FileStore();
@@ -103,6 +133,9 @@ test("a finished online match is saved for players with an account, once each", 
   const host = await create({ map: "proving_grounds" }, { token });
   const twin = await joinRoom(host.roomId, { token });
   const guest = await joinRoom(host.roomId, { token: "not-a-token" });
+  const unlocked: string[][] = [];
+  for (const room of [host, twin, guest]) room.onMessage("unlocked", (ids: string[]) => unlocked.push(ids));
+  assert.equal((await call("PATCH", "/me", { title: "first_win" }, token)).status, 403);
   await startMatch(host, twin, guest);
   await Promise.all([twin.leave(), guest.leave()]);
   await until("the results", () => host.state.phase === "results");
@@ -110,5 +143,17 @@ test("a finished online match is saved for players with an account, once each", 
   assert.equal(body.statistics.matches, 1);
   assert.equal(body.statistics.wins, 1);
   assert.equal(body.matches[0].players, 3);
+  assert.deepEqual(body.characters, [{ character: "knight", matches: 1, wins: 1 }]);
+  await until("the unlocked achievement", () => unlocked.length > 0);
+  assert.deepEqual(unlocked, [["first_win"]]);
   await host.leave();
+
+  // A title can be worn once its achievement is complete, and friends see it.
+  assert.equal((await call("PATCH", "/me", { title: "champion" }, token)).status, 403);
+  assert.equal((await call("PATCH", "/me", { title: 7 }, token)).status, 403);
+  assert.equal((await call("PATCH", "/me", { title: "first_win" }, token)).body.profile.title, "first_win");
+  assert.equal((await call("PATCH", "/me", { name: "Host B" }, token)).body.profile.title, "first_win");
+  const next = await create({}, { token });
+  assert.equal(next.state.players.get(next.sessionId)!.title, "first_win");
+  await next.leave();
 });

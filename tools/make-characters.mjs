@@ -58,6 +58,7 @@ function add(images, places, name, whole, origin, outlined = true) {
 
 const middle = (points) => ["0", "1"].map((axis) => points.reduce((sum, p) => sum + p[axis], 0) / points.length / VIEW);
 const arts = Object.fromEntries(Object.entries(characters).map(([id, character]) => [id, artOf(character)]));
+for (const [id, { swap }] of Object.entries(characters)) if (swap) swapDetail(arts[id], arts[swap.from], swap);
 
 if (grid) {
   mkdirSync(grid, { recursive: true });
@@ -95,6 +96,21 @@ if (grid) {
     };
   }
   writeFileSync(join(output, "characters.json"), `${JSON.stringify(manifest, null, 1).replace(/\[\s+([^\]]*?)\s+\]/g, (_, list) => `[${list.replace(/\s+/g, " ")}]`)}\n`);
+}
+
+function swapDetail(art, source, { erase, take, shift }) {
+  const each = (image, points, action) => {
+    for (let y = 0; y < image.height; y++) {
+      for (let x = 0; x < image.width; x++) if (contains(points, (x + 0.5) * VIEW, (y + 0.5) * VIEW)) action(x, y);
+    }
+  };
+  each(art, erase, (x, y) => art.data.fill(0, (y * art.width + x) * 4, (y * art.width + x) * 4 + 4));
+  const detail = new Image(source.width, source.height);
+  each(source, take, (x, y) => {
+    const i = (y * source.width + x) * 4;
+    detail.data.set(source.data.subarray(i, i + 4), i);
+  });
+  art.over(detail, ...shift);
 }
 
 function gridView(art) {

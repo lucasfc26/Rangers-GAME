@@ -10,6 +10,10 @@ signal state_changed
 signal notice(reason: String)
 ## Things that happened during one server tick, for effects. See MatchEvent in shared/types.
 signal events_received(tick: int, events: Array)
+## A line of room chat: slot, name and text.
+signal chat_received(line: Dictionary)
+## Ids of achievements completed by the match that just ended.
+signal achievements_unlocked(ids: Array)
 signal connection_dropped
 signal connection_restored
 
@@ -23,6 +27,10 @@ const CONSENTED := 4000
 var rtt_ms := 0.0
 ## Tracked here because Room.connected of SDK 0.18.10 collides with Object.is_connected in Godot 4.8.
 var is_online := false
+
+## One per address, kept until the game closes: freeing a client of SDK 0.18.10 sometimes blocks the
+## whole game for two seconds.
+static var _clients: Dictionary[String, Colyseus.Client] = {}
 
 var _client: Colyseus.Client
 var _room: Colyseus.Room
@@ -109,13 +117,24 @@ func send_start() -> void:
 	_send("start")
 
 
+func send_chat(text: String) -> void:
+	_send("chat", text)
+
+
+## How much of the match this client has loaded, from 0 to 100.
+func send_loading(percent: int) -> void:
+	_send("loading", percent)
+
+
 func send_return_to_lobby() -> void:
 	_send("lobby")
 
 
 func _open(server_url: String) -> void:
 	leave()
-	_client = Colyseus.Client.new(server_url)
+	if not _clients.has(server_url):
+		_clients[server_url] = Colyseus.Client.new(server_url)
+	_client = _clients[server_url]
 	_joining = true
 	_join_elapsed = 0.0
 
@@ -123,8 +142,8 @@ func _open(server_url: String) -> void:
 ## The SDK may still be inside one of the room's callbacks, or closing its socket on another
 ## thread, so rooms are released a little later instead of being freed here.
 func _close() -> void:
-	if _client != null:
-		var keep: Array = [_room, _client]
+	if _room != null:
+		var keep: Array = [_room]
 		get_tree().create_timer(RELEASE_DELAY).timeout.connect(keep.clear)
 	_room = null
 	_client = null
@@ -203,6 +222,10 @@ func _on_message(type: Variant, data: Variant, source: Colyseus.Room) -> void:
 		notice.emit("notice.%s" % data)
 	elif type == _protocol["serverMessages"]["events"]:
 		events_received.emit(int(data["tick"]), data["events"])
+	elif type == _protocol["serverMessages"]["chat"]:
+		chat_received.emit(data)
+	elif type == _protocol["serverMessages"]["unlocked"]:
+		achievements_unlocked.emit(data)
 
 
 func _on_error(_code: int, message: String, source: Colyseus.Room) -> void:

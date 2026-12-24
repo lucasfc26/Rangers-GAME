@@ -5,8 +5,9 @@ import { createGameServer } from "../src/app.ts";
 import { ArenaRoom } from "../src/rooms/arena-room.ts";
 import type { ArenaState } from "../src/rooms/arena-state.ts";
 
-/** The real room with a countdown short enough for tests. */
+/** The real room with waits short enough for tests. */
 class QuickRoom extends ArenaRoom {
+  protected override loading = { minTicks: 1, maxTicks: 40 };
   protected override countdownTicks = 30;
 }
 
@@ -47,5 +48,7 @@ export async function startMatch(host: Session, ...guests: Session[]): Promise<v
   for (const guest of guests) guest.send("ready", true);
   await until("readiness", () => guests.every((guest) => host.state.players.get(guest.sessionId)?.ready === true));
   host.send("start");
+  await until("loading", () => [host, ...guests].every((room) => room.state.phase !== "lobby"));
+  for (const room of [host, ...guests]) room.send("loading", 100);
   await until("the match", () => [host, ...guests].every((room) => room.state.phase === "playing"));
 }

@@ -4,11 +4,26 @@ extends Node
 
 const PATH := "user://settings.cfg"
 const SECTION := "player"
+## The project keeps its first name, ARROW CHAOS, because the folder of saved settings follows it.
+const WINDOW_TITLE := "RANGERS – Battle Arena"
 const TRANSLATIONS := "res://assets/UI/translations.json"
 const DEFAULT_SERVER := "ws://localhost:2567"
 ## A file with this name beside the game sets the address for people who never chose one.
 const SERVER_FILE := "server.txt"
+## Key in the file and property here, for everything stored as it is.
+const SAVED: Dictionary[String, StringName] = {
+	"name": &"player_name", "character": &"character", "fullscreen": &"fullscreen", "music_volume": &"music_volume",
+	"effects_volume": &"effects_volume", "interface_volume": &"interface_volume", "music_on": &"music_on",
+	"effects_on": &"effects_on", "frame_limit": &"frame_limit", "particles": &"particles", "screen_shake": &"screen_shake",
+}
+## What "Restore defaults" brings back: sound and graphics, not who you are or where you play.
+const PREFERENCES: Dictionary[StringName, Variant] = {
+	&"music_volume": 0.6, &"effects_volume": 0.8, &"interface_volume": 0.7, &"music_on": true, &"effects_on": true,
+	&"fullscreen": false, &"frame_limit": 0, &"particles": true, &"screen_shake": true,
+}
 
+## Tests run with --sandbox: nothing is read from or written to this player's own files.
+var sandboxed := "--sandbox" in OS.get_cmdline_user_args()
 var player_name := ""
 var character := "knight"
 var server_url := DEFAULT_SERVER
@@ -18,6 +33,16 @@ var fullscreen := false
 var music_volume := 0.6
 var effects_volume := 0.8
 var interface_volume := 0.7
+var music_on := true
+var effects_on := true
+## Frames per second; 0 is as fast as the screen.
+var frame_limit := 0
+var particles := true
+var screen_shake := true
+## Address given with --server for this run only.
+var _given_server := ""
+## What the player had chosen before it.
+var _chosen_server := ""
 
 
 func _enter_tree() -> void:
@@ -26,7 +51,9 @@ func _enter_tree() -> void:
 	load_from_disk()
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--server="):
-			server_url = argument.trim_prefix("--server=")
+			_given_server = argument.trim_prefix("--server=")
+			_chosen_server = server_url
+			server_url = _given_server
 
 
 func _ready() -> void:
@@ -35,37 +62,42 @@ func _ready() -> void:
 
 func load_from_disk() -> void:
 	var file := ConfigFile.new()
-	if file.load(PATH) != OK:
+	if sandboxed or file.load(PATH) != OK:
 		language = "pt_BR" if OS.get_locale_language() == "pt" else "en"
 		return
-	player_name = file.get_value(SECTION, "name", player_name)
-	character = file.get_value(SECTION, "character", character)
-	server_url = file.get_value(SECTION, "server_url", server_url)
 	language = file.get_value(SECTION, "language", "en")
-	fullscreen = file.get_value(SECTION, "fullscreen", fullscreen)
-	music_volume = file.get_value(SECTION, "music_volume", music_volume)
-	effects_volume = file.get_value(SECTION, "effects_volume", effects_volume)
-	interface_volume = file.get_value(SECTION, "interface_volume", interface_volume)
+	server_url = file.get_value(SECTION, "server_url", server_url)
+	for key: String in SAVED:
+		set(SAVED[key], file.get_value(SECTION, key, get(SAVED[key])))
 
 
 func save() -> void:
+	if sandboxed:
+		return
 	var file := ConfigFile.new()
-	file.set_value(SECTION, "name", player_name)
-	file.set_value(SECTION, "character", character)
-	if server_url != _packaged_server():
-		file.set_value(SECTION, "server_url", server_url)
 	file.set_value(SECTION, "language", language)
-	file.set_value(SECTION, "fullscreen", fullscreen)
-	file.set_value(SECTION, "music_volume", music_volume)
-	file.set_value(SECTION, "effects_volume", effects_volume)
-	file.set_value(SECTION, "interface_volume", interface_volume)
+	var address := _chosen_server if server_url == _given_server else server_url
+	if address != _packaged_server():
+		file.set_value(SECTION, "server_url", address)
+	for key: String in SAVED:
+		file.set_value(SECTION, key, get(SAVED[key]))
 	file.save(PATH)
 
 
 func apply() -> void:
 	TranslationServer.set_locale(language)
+	Engine.max_fps = frame_limit
 	if DisplayServer.get_name() != "headless":
+		get_window().title = WINDOW_TITLE
 		get_window().mode = Window.MODE_FULLSCREEN if fullscreen else Window.MODE_WINDOWED
+
+
+func restore_defaults() -> void:
+	for property: StringName in PREFERENCES:
+		set(property, PREFERENCES[property])
+	apply()
+	Sound.apply_volumes()
+	save()
 
 
 func toggle_fullscreen() -> void:

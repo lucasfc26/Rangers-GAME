@@ -11,9 +11,11 @@ export interface ArrowConfig {
   hitPadding: number;
   /** The shooter cannot be hit by the arrow until this long after the shot. */
   shooterGraceTicks: number;
-  /** Maximum gap between a player's hitbox and an arrow they can collect. */
-  pickupReach: number;
-  /** Ticks an early collect press is remembered. */
+  /** An arrow this close to the hitbox of a player without one is collected. */
+  touchReach: number;
+  /** Ticks an arrow falls before anyone can catch it, so a hit does not hand it to the victim at once. */
+  dropGraceTicks: number;
+  /** Ticks an early press of the collect button, for weapons and crates, is remembered. */
   pickupBufferTicks: number;
   /** Time before an arrow that left the arena comes back. */
   returnTicks: number;

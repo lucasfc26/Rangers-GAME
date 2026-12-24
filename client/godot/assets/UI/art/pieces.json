@@ -1,0 +1,158 @@
+{
+ "button_start": {
+  "width": 121,
+  "height": 87,
+  "left": 58,
+  "right": 59
+ },
+ "button_framed": {
+  "width": 46,
+  "height": 47,
+  "left": 21,
+  "right": 21
+ },
+ "bar_brown": {
+  "width": 30,
+  "height": 47,
+  "left": 12,
+  "right": 14
+ },
+ "button_icon": {
+  "width": 27,
+  "height": 54,
+  "left": 11,
+  "right": 12
+ },
+ "button_red": {
+  "width": 31,
+  "height": 41,
+  "left": 13,
+  "right": 14
+ },
+ "button_green": {
+  "width": 30,
+  "height": 40,
+  "left": 13,
+  "right": 13
+ },
+ "button_blue": {
+  "width": 23,
+  "height": 40,
+  "left": 9,
+  "right": 10
+ },
+ "button_purple": {
+  "width": 26,
+  "height": 40,
+  "left": 11,
+  "right": 11
+ },
+ "pointed_grey": {
+  "width": 58,
+  "height": 52,
+  "left": 26,
+  "right": 28
+ },
+ "pointed_green": {
+  "width": 55,
+  "height": 52,
+  "left": 30,
+  "right": 21
+ },
+ "pointed_blue": {
+  "width": 45,
+  "height": 51,
+  "left": 22,
+  "right": 19
+ },
+ "pointed_gold": {
+  "width": 49,
+  "height": 50,
+  "left": 23,
+  "right": 22
+ },
+ "pointed_teal": {
+  "width": 55,
+  "height": 50,
+  "left": 26,
+  "right": 25
+ },
+ "header_gold": {
+  "width": 78,
+  "height": 58,
+  "left": 36,
+  "right": 38
+ },
+ "header_navy": {
+  "width": 90,
+  "height": 42,
+  "left": 44,
+  "right": 42
+ },
+ "title_ribbon": {
+  "width": 207,
+  "height": 106,
+  "left": 100,
+  "right": 103
+ },
+ "banner": {
+  "width": 83,
+  "height": 53,
+  "left": 39,
+  "right": 40
+ },
+ "loading_bar": {
+  "width": 74,
+  "height": 38,
+  "left": 35,
+  "right": 35
+ },
+ "scroll": {
+  "width": 82,
+  "height": 83,
+  "left": 36,
+  "right": 42
+ },
+ "scroll_title": {
+  "width": 49,
+  "height": 31,
+  "left": 23,
+  "right": 22
+ },
+ "close": {
+  "width": 52,
+  "height": 52
+ },
+ "back": {
+  "width": 48,
+  "height": 35
+ },
+ "trophy": {
+  "width": 112,
+  "height": 119
+ },
+ "medal_combat": {
+  "width": 96,
+  "height": 97
+ },
+ "medal_special": {
+  "width": 96,
+  "height": 97
+ },
+ "medal_heroes": {
+  "width": 102,
+  "height": 98
+ },
+ "frame": {
+  "width": 72,
+  "height": 72,
+  "left": 34,
+  "right": 34,
+  "top": 34,
+  "bottom": 34
+ },
+ "logo": {
+  "width": 599,
+  "height": 272
+ }
+}

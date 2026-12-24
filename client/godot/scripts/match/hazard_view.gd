@@ -20,7 +20,8 @@ func receive(state: ArenaState) -> void:
 
 
 func shake(amount: float) -> void:
-	_shake = maxf(_shake, amount)
+	if Settings.screen_shake:
+		_shake = maxf(_shake, amount)
 
 
 ## Offset for the whole world this frame.

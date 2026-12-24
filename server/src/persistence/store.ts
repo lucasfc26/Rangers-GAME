@@ -4,29 +4,26 @@ import type { PlayerProfile } from "../rooms/player-profile.ts";
 
 export interface Account extends PlayerProfile {
   id: string;
+  /** Id of the achievement whose title they wear, or empty. */
+  title: string;
 }
 
-export interface Statistics {
-  matches: number;
-  wins: number;
-  eliminations: number;
-  deaths: number;
-  falls: number;
-  arrowsFired: number;
-  arrowsHit: number;
-  secondsPlayed: number;
-}
-
-export interface MatchSummary {
+/** One finished match as one player saw it. */
+export interface PlayedMatch {
   map: string;
   mode: string;
   /** ISO time. */
   playedAt: string;
   durationSeconds: number;
   players: number;
+  character: string;
   placement: number;
   won: boolean;
   eliminations: number;
+  deaths: number;
+  falls: number;
+  arrowsFired: number;
+  arrowsHit: number;
 }
 
 export interface RankingEntry {
@@ -51,9 +48,10 @@ export interface Store {
   createAccount(profile: PlayerProfile): Promise<{ account: Account; token: string }>;
   findByToken(token: string): Promise<Account | null>;
   updateProfile(accountId: string, profile: PlayerProfile): Promise<void>;
+  setTitle(accountId: string, title: string): Promise<void>;
   recordMatch(record: MatchRecord): Promise<void>;
-  statistics(accountId: string): Promise<Statistics>;
-  recentMatches(accountId: string, limit: number): Promise<MatchSummary[]>;
+  /** Every match of a player, oldest first. */
+  history(accountId: string): Promise<PlayedMatch[]>;
   /** Accounts by wins, then eliminations. */
   ranking(limit: number): Promise<RankingEntry[]>;
   close(): Promise<void>;

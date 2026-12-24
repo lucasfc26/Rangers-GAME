@@ -5,6 +5,9 @@ const TIME_LIMIT := 60.0
 
 var _failures: Array[String] = []
 var _checks := 0
+## Longest time between two frames while playing, in milliseconds.
+var _longest_frame := 0
+var _last_frame := 0
 
 
 func _ready() -> void:
@@ -14,13 +17,26 @@ func _ready() -> void:
 	)
 	await get_tree().process_frame
 	get_tree().root.size = Vector2i(1600, 900)
-	await _test_errors()
-	await _test_room_for_eight()
-	await _test_match_with_latency()
+	await _run()
 	_finish()
 
 
+func _run() -> void:
+	await _test_errors()
+	await _test_room_for_eight()
+	await _test_match_with_latency()
+
+
+func _process(_delta: float) -> void:
+	var now := Time.get_ticks_msec()
+	if _last_frame > 0:
+		_longest_frame = maxi(_longest_frame, now - _last_frame)
+	_last_frame = now
+
+
 func _finish() -> void:
+	_check(_longest_frame < 1500, "the game never freezes (longest frame %d ms)" % _longest_frame)
+	print("longest frame: %d ms" % _longest_frame)
 	for failure: String in _failures:
 		printerr("FAIL ", failure)
 	print("%d online checks, %d failures" % [_checks, _failures.size()])
@@ -39,7 +55,9 @@ func _until(what: String, condition: Callable, seconds: float = 8.0) -> bool:
 	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
 	while not condition.call():
 		if Time.get_ticks_msec() > deadline:
-			return _check(false, "waited for %s" % what)
+			var state := Net.state()
+			var seen := "phase %s, tick %d, countdown %d" % [state.phase, state.tick, state.countdown] if state != null else "no room"
+			return _check(false, "waited for %s (%s, online %s)" % [what, seen, Net.is_online])
 		await get_tree().process_frame
 	return _check(true, what)
 
@@ -82,6 +100,12 @@ func _test_room_for_eight() -> void:
 	await _until("the ninth player to be refused", func() -> bool: return reasons.size() == 1)
 	_check(reasons == ["error.room_full"], "a full room is explained: %s" % str(reasons))
 
+	var heard: Array[Dictionary] = []
+	guests[6].chat_received.connect(func(line: Dictionary) -> void: heard.append(line))
+	host.send_chat("  hello   there ")
+	await _until("the chat message", func() -> bool: return heard.size() == 1)
+	_check(heard[0]["text"] == "hello there" and heard[0]["name"] == "Host", "chat says who wrote what: %s" % str(heard))
+
 	host.send_settings({"sprint": true, "speedScale": 110, "map": "proving_grounds"})
 	await _until("everyone to see the new rules", func() -> bool:
 		return guests.all(func(g: NetworkSession) -> bool: return g.settings()["speedScale"] == 110 and g.settings()["sprint"])
@@ -92,6 +116,11 @@ func _test_room_for_eight() -> void:
 		return host.state().players.values().filter(func(p: ArenaState.PlayerState) -> bool: return p.ready).size() == 7
 	)
 	host.send_start()
+	await _until("everyone to start loading", func() -> bool:
+		return guests.all(func(g: NetworkSession) -> bool: return g.state().phase == "loading")
+	)
+	for session: NetworkSession in guests + [host]:
+		session.send_loading(100)
 	await _until("the match to run for all eight", func() -> bool:
 		return guests.all(func(g: NetworkSession) -> bool: return g.state().phase == "playing")
 	)
@@ -111,6 +140,9 @@ func _test_match_with_latency() -> void:
 	friend.send_ready(true)
 	await _until("readiness", func() -> bool: return Net.state().players.has(friend.session_id()) and Net.state().players[friend.session_id()].ready)
 	Net.send_start()
+	await _until("loading", func() -> bool: return Net.state().phase == "loading" and friend.state().phase == "loading")
+	Net.send_loading(100)
+	friend.send_loading(100)
 	await _until("the countdown", func() -> bool: return Net.state().phase == "countdown")
 	var game: MatchScene = (load(Scenes.MATCH) as PackedScene).instantiate()
 	add_child(game)
@@ -186,7 +218,7 @@ func _test_shot(game: MatchScene, friend: NetworkSession) -> void:
 			landing = arrow.tip()
 		await get_tree().physics_frame
 	var seen: ArenaState.ArrowState = friend.state().arrows[id]
-	_check(landing.distance_to(Vector2(seen.x, seen.y)) < 0.1, "the shot lands where the server says (%s)" % landing)
+	_check(landing.distance_to(Vector2(seen.x, seen.y)) < 0.1, "the shot lands where the server says (%s, server %s, holder %d, me at %s)" % [landing, Vector2(seen.x, seen.y), seen.holder, game.predictor.body.feet()])
 
 
 func _mouse(at: Vector2, pressed: bool) -> void:

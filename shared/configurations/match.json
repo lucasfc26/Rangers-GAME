@@ -4,7 +4,9 @@
   "nameMaxLength": 16,
   "codeLength": 5,
   "codeAlphabet": "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
+  "loading": { "minTicks": 180, "maxTicks": 1200 },
   "countdownTicks": 180,
+  "chat": { "maxLength": 120, "minGapTicks": 30 },
   "resultsSeconds": 60,
   "reconnectionSeconds": 30,
   "modes": {

@@ -1,8 +1,10 @@
 extends Node
 ## Visual check: walks through every screen with seven scripted friends and saves screenshots.
-## node tools/online.mjs res://tests/capture.tscn, plus "--out=<folder>" (default user://shots).
+## node tools/online.mjs res://tests/capture.tscn, plus "--out=<folder>" (default user://shots)
+## and "--part=menus" or "--part=match" for one half.
 
 var _out := "user://shots"
+var _part := ""
 var _friends: Array[NetworkSession] = []
 var _seq := 0
 
@@ -11,33 +13,48 @@ func _ready() -> void:
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--out="):
 			_out = argument.trim_prefix("--out=")
+		elif argument.begins_with("--part="):
+			_part = argument.trim_prefix("--part=")
 	DirAccess.make_dir_recursive_absolute(_out)
 	Settings.player_name = "Lucas"
+	Settings.language = "pt_BR"
 	TranslationServer.set_locale("pt_BR")
-	await _screens()
+	if _part != "match":
+		await _menus()
+	if _part != "menus":
+		await _online()
 	get_tree().quit()
 
 
-func _screens() -> void:
+func _menus() -> void:
+	var title := _show(Scenes.TITLE)
+	await _shoot("00_title", 0.8)
+	title.free()
 	var menu := _show(Scenes.MAIN_MENU)
 	await _shoot("01_menu", 0.6)
 	menu._show_play()
-	await _shoot("01b_play", 0.2)
-	menu._show_characters()
-	await _shoot("01c_characters", 0.3)
-	menu._show_statistics()
-	await _shoot("01d_statistics", 0.8)
-	menu._show_join()
-	await _shoot("02_join", 0.3)
-	menu._show_settings()
-	await _shoot("03_settings", 0.3)
+	await _shoot("02_play", 0.2)
+	for page: Array in [
+		["03_character", CharacterPage, []], ["04_achievements", AchievementsPage, []],
+		["05_statistics", StatisticsPage, ["ranking", "recent"]], ["06_settings", SettingsPage, ["controls", "account"]],
+	]:
+		var shown: Page = page[1].new()
+		menu._open_page(shown)
+		await _shoot(page[0], 0.6)
+		for tab: String in page[2]:
+			shown._show(tab)
+			await _shoot("%s_%s" % [page[0], tab], 0.15)
+		shown.leave()
 	menu.free()
 	var practice := _show(Scenes.PRACTICE)
-	await _shoot("03b_practice", 0.6)
+	await _shoot("07_practice", 0.6)
 	practice.free()
 
-	Net.create_room(Settings.server_url, Settings.profile())
+
+func _online() -> void:
+	Net.create_room(Settings.server_url, await Account.join_options())
 	await _until(func() -> bool: return Net.me() != null)
+	var lobby := _show(Scenes.LOBBY)
 	var names := ["Bia", "Caio", "Duda", "Edu", "Fernanda", "Gabi", "Hugo"]
 	var characters: Array = GameData.match_config()["characters"]
 	for i: int in 7:
@@ -46,39 +63,72 @@ func _screens() -> void:
 		friend.join_room(Settings.server_url, Net.code(), {"name": names[i], "character": characters[i + 1]})
 		_friends.append(friend)
 		await _until(func() -> bool: return friend.me() != null)
+		if i == 2:
+			await _shoot("08_room_filling", 0.2)
 	for friend: NetworkSession in _friends:
 		friend.send_ready(friend != _friends[2])
-	var lobby := _show(Scenes.LOBBY)
-	await _shoot("04_lobby", 0.6)
+	_friends[0].send_chat("Bora começar!")
+	_friends[1].send_chat("[b]Vamos[/b] lá, quem falta?")
+	await _shoot("09_room", 0.6)
+	Net.send_start()
+	await _shoot("09b_room_notice", 0.4)
+	Net.send_settings({"mode": "team_battle"})
+	await _shoot("09c_room_teams", 0.4)
+	lobby._toggle_rules()
+	await _shoot("09d_rules", 0.3)
+	Net.send_settings({"mode": "last_standing"})
 	lobby.free()
 	_friends[2].send_ready(true)
 	await _wait(0.3)
 	Net.send_start()
+	await _until(func() -> bool: return Net.state().phase == "loading")
+	var loading := _show(Scenes.LOADING)
+	for i: int in _friends.size():
+		_friends[i].send_loading(40 + 9 * i)
+	await _shoot("10_loading", 0.4)
+	await _shoot("10b_loading_done", 1.0)
+	loading.free()
+	for friend: NetworkSession in _friends:
+		friend.send_loading(100)
 	await _until(func() -> bool: return Net.state().phase == "countdown")
 	var game := _show(Scenes.MATCH)
-	await _shoot("05_countdown", 0.8)
+	await _shoot("11_countdown", 0.8)
 	await _until(func() -> bool: return Net.state().phase == "playing")
 	await _play(game)
 
 
-func _play(_game: Node) -> void:
+func _play(game: Node) -> void:
 	Input.action_press(&"move_right")
-	await _shoot("06_match", 1.2)
+	await _shoot("12_match", 1.2)
 	Input.action_release(&"move_right")
-	await _shoot("07_fight", 1.5)
+	await _shoot("13_fight", 1.5)
 	await _measure_frames()
 	Input.action_press(&"throw")
-	await _shoot("07b_throw_aim", 0.4)
+	await _shoot("14_throw_aim", 0.4)
 	Input.action_release(&"throw")
-	await _shoot("07c_thrown", 0.25)
-	await _shoot("07d_crates", 2.0)
+	await _shoot("15_thrown", 0.25)
+	await _shoot("16_crates", 2.0)
+	game._hud.toggle_menu()
+	await _shoot("18_pause", 0.3)
+	game._hud.toggle_menu()
 	_attack(true)
-	await _shoot("08_aim", 0.9)
+	await _shoot("17_aim", 0.9)
 	_attack(false)
 	for friend: NetworkSession in _friends:
 		friend.leave()
 	await _until(func() -> bool: return Net.state().phase == "results")
-	await _shoot("09_results", 0.4)
+	await _shoot("19_results", 0.4)
+	game.free()
+	await Account.wear_title("full_house")
+	for entry: Array in [["20_achievements_done", AchievementsPage.new()], ["21_statistics_played", StatisticsPage.new()]]:
+		add_child(entry[1])
+		await _shoot(entry[0], 0.6)
+		entry[1].free()
+	Net.leave()
+	Net.create_room(Settings.server_url, await Account.join_options())
+	await _until(func() -> bool: return Net.me() != null)
+	_show(Scenes.LOBBY)
+	await _shoot("22_room_title", 0.6)
 
 
 func _physics_process(_delta: float) -> void:

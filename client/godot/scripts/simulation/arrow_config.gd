@@ -9,7 +9,8 @@ var gravity: float
 var launch_height_factor: float
 var hit_padding: float
 var shooter_grace_ticks: int
-var pickup_reach: float
+var touch_reach: float
+var drop_grace_ticks: int
 var pickup_buffer_ticks: int
 var return_ticks: int
 
@@ -23,7 +24,8 @@ static func from_dictionary(source: Dictionary) -> ArrowConfig:
 	config.launch_height_factor = source["launchHeightFactor"]
 	config.hit_padding = source["hitPadding"]
 	config.shooter_grace_ticks = int(source["shooterGraceTicks"])
-	config.pickup_reach = source["pickupReach"]
+	config.touch_reach = source["touchReach"]
+	config.drop_grace_ticks = int(source["dropGraceTicks"])
 	config.pickup_buffer_ticks = int(source["pickupBufferTicks"])
 	config.return_ticks = int(source["returnTicks"])
 	return config

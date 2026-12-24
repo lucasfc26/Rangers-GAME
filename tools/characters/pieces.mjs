@@ -51,7 +51,7 @@ export function stroke(image, points, radius, color, { closed = false, where = (
 }
 
 /** Fills the marked pixels smoothly from the ones around them, ignoring lines darker than `floor`. */
-function heal(image, marked, floor = 0) {
+export function heal(image, marked, floor = 0) {
   const { width, height, data } = image;
   const cells = [];
   for (let i = 0; i < marked.length; i++) if (marked[i] && data[i * 4 + 3] > 0) cells.push(i);

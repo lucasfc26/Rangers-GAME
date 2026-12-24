@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.2.0 – 2026-12-24
+
+- The game is called **RANGERS – Battle Arena** on screen. Project, package and executable names stay ARROW CHAOS / `ArrowChaos.exe`, so saved settings and accounts keep working.
+- Arrows are collected by touching them. E is only for special weapons and crates.
+- New interface cut from the project owner's illustrations: start screen, main menu, room, loading, achievements, statistics, settings, rules, pause and results.
+- Characters are chosen inside the room, from cards with this player's own record for each.
+- Loading screen: loads in the background with the real percentage of every player. The countdown waits until everyone has loaded, 20 seconds at most.
+- 18 achievements counted by the server from saved matches. A completed one unlocks a title that friends see in the room.
+- Room chat, before the match.
+- Settings: frame rate limit, particles, screen shake, controls list, server test, restore defaults.
+- Special weapons, crates and parachutes are illustrated. The knight's arrow has a normal tip.
+- Fixed: the game could freeze for two seconds shortly after leaving a room.
+- Fixed: starting with `--server=` replaced the saved server address.
+- Tests run with `--sandbox` and never touch the player's own settings or accounts. New: `npm run test:screens`.
+- Protocol 7, migration `002_titles.sql`.
+
 ## 1.1.0 – 2026-12-24
 
 - The eight characters are now illustrations, animated in matches and shown whole in the menus.

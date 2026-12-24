@@ -17,11 +17,12 @@ All eight milestones of the brief are implemented.
 
 - **People playing.** Movement feel, balance, match length, readability and sound have only been judged by tests, bots and screenshots.
 - **A real server.** The Docker stack ran on a local PC with a self-signed certificate, never on the VPS or with Let's Encrypt.
+- **Titles on PostgreSQL.** Migration `002_titles.sql` and the new history query have only been read, not run: Docker did not start on the development PC. The same store tests pass on `FileStore`. Run them with `TEST_DATABASE_URL` before updating a server.
 - **Gamepads.** Bindings exist; no controller was available.
 - **Other computers.** The build ran on one Windows 11 PC. It is not code-signed, so Windows SmartScreen will warn.
 
 ## Ideas for later
 
-- Illustrated maps and weapons, to match the illustrated characters.
+- Illustrated maps, to match characters and interface. The project owner supplied five illustrations.
 - Accounts that move between computers.
 - Lag compensation, if real matches show it is needed.

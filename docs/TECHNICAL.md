@@ -58,6 +58,8 @@ Platforms are split into pieces by `cells.ts` (ported as `terrain_layout.gd`). S
 
 `Store` has two implementations that pass the same tests: `PostgresStore` and `FileStore`. SQL files in `server/migrations` are applied in order when a service starts. `npm run server` runs the game and the API in one process; Docker runs them as two services from one image. Saving happens after the match and never blocks the simulation.
 
+Totals, records per character and achievements are not stored: `player-summary.ts` works them out from the match history, so a new achievement in `shared/configurations/achievements.json` also counts matches already played. Only the chosen title is saved.
+
 ## Client structure
 
 - `scripts/simulation`: pure rules with no nodes.
@@ -65,6 +67,7 @@ Platforms are split into pieces by `cells.ts` (ported as `terrain_layout.gd`). S
 - `scripts/network`, `scripts/match`: connection, prediction, interpolation and the online match.
 - `scripts/menu`, `scripts/audio`, `scripts/app`: screens, sound, settings.
 - `scripts/prototype`: offline practice.
+- Screens: title → main menu → lobby → loading → match. `Page` is the framed full-screen page the menu opens over itself. `MatchLoader` loads the match in the background.
 - `scripts/arena`, `characters`, `weapons`, `effects`, `ui`: presentation only. They read state and never change it, apart from the HUD's rule switches.
 
 Rendering interpolates between the last two ticks, so motion is smooth above 60 FPS.

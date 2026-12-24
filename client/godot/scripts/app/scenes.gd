@@ -2,8 +2,10 @@ class_name Scenes
 extends RefCounted
 ## Paths of the top-level screens.
 
+const TITLE := "res://scenes/menu/title_screen.tscn"
 const MAIN_MENU := "res://scenes/menu/main_menu.tscn"
 const LOBBY := "res://scenes/menu/lobby.tscn"
+const LOADING := "res://scenes/match/loading.tscn"
 const MATCH := "res://scenes/match/match.tscn"
 const PRACTICE := "res://scenes/prototype/practice_arena.tscn"
 

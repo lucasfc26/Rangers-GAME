@@ -55,5 +55,10 @@ static func terrain_config() -> Dictionary:
 	return read_json("res://data/terrain.json")
 
 
+## The list of achievement definitions, in display order.
+static func achievements() -> Array:
+	return read_json("res://data/achievements.json")["list"]
+
+
 static func hazards_config() -> Dictionary:
 	return read_json("res://data/hazards.json")

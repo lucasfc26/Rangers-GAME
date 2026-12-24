@@ -6,7 +6,8 @@
   "launchHeightFactor": 0.6,
   "hitPadding": 4,
   "shooterGraceTicks": 20,
-  "pickupReach": 28,
+  "touchReach": 8,
+  "dropGraceTicks": 15,
   "pickupBufferTicks": 6,
   "returnTicks": 180
 }

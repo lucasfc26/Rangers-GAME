@@ -202,17 +202,17 @@ export class ArenaSimulation {
     arrow.phaseTicks = 0;
   }
 
-  /** The closest player-arrow pair wins, so join order never decides a contested arrow. */
+  /** Touching an arrow collects it. The closest player-arrow pair wins, so join order never decides a contested arrow. */
   #resolvePickups(): void {
-    const reachSquared = this.#arrow.pickupReach * this.#arrow.pickupReach;
+    const reachSquared = this.#arrow.touchReach * this.#arrow.touchReach;
     for (;;) {
       let bestPlayer: Combatant | null = null;
       let bestArrow: Arrow | null = null;
       let bestDistance = Infinity;
       for (const player of this.players) {
-        if (!player.body.alive || player.pickupBufferTicks === 0 || this.arrowHeldBy(player.id)) continue;
+        if (!player.body.alive || this.arrowHeldBy(player.id)) continue;
         for (const arrow of this.arrows) {
-          if (!isCollectible(arrow)) continue;
+          if (!isCollectible(arrow) || (arrow.phase === ArrowPhase.dropped && arrow.phaseTicks < this.#arrow.dropGraceTicks)) continue;
           const distance = this.#distanceSquared(player, arrow);
           if (distance <= reachSquared && distance < bestDistance) {
             bestPlayer = player;
@@ -223,7 +223,6 @@ export class ArenaSimulation {
       }
       if (!bestPlayer || !bestArrow) return;
       this.#hold(bestArrow, bestPlayer);
-      bestPlayer.pickupBufferTicks = 0;
       this.#emit(ArenaEventType.collected, bestPlayer.id, bestArrow.id);
     }
   }

@@ -66,19 +66,6 @@ func arrow_held_by(player_id: int) -> ArenaArrow:
 	return null
 
 
-## The arrow this player would collect by pressing the button now, or null.
-func arrow_in_reach(player: Combatant) -> ArenaArrow:
-	if not player.body.alive or arrow_held_by(player.id) != null:
-		return null
-	var best: ArenaArrow = null
-	var best_distance := _arrow.pickup_reach * _arrow.pickup_reach
-	for arrow: ArenaArrow in arrows:
-		if arrow.is_collectible() and _distance_squared(player, arrow) <= best_distance:
-			best = arrow
-			best_distance = _distance_squared(player, arrow)
-	return best
-
-
 func launch_point(player: Combatant) -> Vector2:
 	return Vector2(player.body.x, _launch_y(player))
 
@@ -206,22 +193,18 @@ func _drop(arrow: ArenaArrow) -> void:
 	arrow.phase_ticks = 0
 
 
-## The closest player-arrow pair wins, so join order never decides a contested arrow.
+## Touching an arrow collects it. The closest player-arrow pair wins, so join order never decides a contested arrow.
 func _resolve_pickups() -> void:
-	var reach_squared := _arrow.pickup_reach * _arrow.pickup_reach
+	var reach_squared := _arrow.touch_reach * _arrow.touch_reach
 	while true:
 		var best_player: Combatant = null
 		var best_arrow: ArenaArrow = null
 		var best_distance := INF
 		for player: Combatant in players:
-			if (
-				not player.body.alive
-				or player.pickup_buffer_ticks == 0
-				or arrow_held_by(player.id) != null
-			):
+			if not player.body.alive or arrow_held_by(player.id) != null:
 				continue
 			for arrow: ArenaArrow in arrows:
-				if not arrow.is_collectible():
+				if not arrow.is_collectible() or (arrow.phase == ArenaArrow.Phase.DROPPED and arrow.phase_ticks < _arrow.drop_grace_ticks):
 					continue
 				var distance := _distance_squared(player, arrow)
 				if distance <= reach_squared and distance < best_distance:
@@ -231,7 +214,6 @@ func _resolve_pickups() -> void:
 		if best_player == null:
 			return
 		_hold(best_arrow, best_player)
-		best_player.pickup_buffer_ticks = 0
 		_emit(ArenaEvent.Type.COLLECTED, best_player.id, best_arrow.id)
 
 

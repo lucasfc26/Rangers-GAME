@@ -92,13 +92,12 @@ func receive(state: ArenaState, my_state: ArenaState.PlayerState, pending: Packe
 			me.charge_ticks = mini(me.charge_ticks + 1, _config.max_charge_ticks) if buttons & PlayerButtons.ATTACK else 0
 
 
-func show_in(view: ArrowsView, render_time: float, can_collect: bool) -> void:
+func show_in(view: ArrowsView, render_time: float) -> void:
 	view.entries.clear()
-	var in_reach := _mirror.arrow_in_reach(me) if can_collect else null
 	for id: int in _tracks.size():
 		var present := _mirror.arrows[id]
 		if id == _my_shot or render_time < _live_until[id] or present.holder == me.id:
-			view.add(present.tip(), present, false)
+			view.add(present.tip(), present)
 			continue
 		var past := _tracks[id].at(render_time)
-		view.add(past.point, past.data, present == in_reach)
+		view.add(past.point, past.data)

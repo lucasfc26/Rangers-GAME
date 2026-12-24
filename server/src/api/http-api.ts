@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { MATCH } from "@arrow-chaos/shared";
+import { achievementsOf, charactersOf, statisticsOf, unlockedBy } from "../persistence/player-summary.ts";
 import type { Account, Store } from "../persistence/store.ts";
 import { parseProfile } from "../rooms/player-profile.ts";
 
@@ -52,15 +53,29 @@ export function createApi(store: Store, { trustProxy = false } = {}): Server {
         return [201, { token, profile: { name: made.name, character: made.character } }];
       }
       case "GET /api/me": {
-        const { id, name, character } = await account(request);
-        const [statistics, matches] = await Promise.all([store.statistics(id), store.recentMatches(id, RECENT_MATCHES)]);
-        return [200, { profile: { name, character }, statistics, matches }];
+        const { id, name, character, title } = await account(request);
+        const history = await store.history(id);
+        return [200, {
+          profile: { name, character, title },
+          statistics: statisticsOf(history),
+          characters: charactersOf(history),
+          achievements: achievementsOf(history),
+          matches: history.slice(-RECENT_MATCHES).reverse(),
+        }];
       }
       case "PATCH /api/me": {
         const current = await account(request);
-        const profile = parseProfile(await readJson(request), current);
+        const changes = await readJson(request);
+        const profile = parseProfile(changes, current);
+        const title = (changes as { title?: unknown } | null)?.title ?? current.title;
+        if (title !== current.title) {
+          if (typeof title !== "string" || (title !== "" && !unlockedBy(await store.history(current.id)).includes(title))) {
+            throw new HttpError(403, "title locked");
+          }
+          await store.setTitle(current.id, title);
+        }
         await store.updateProfile(current.id, profile);
-        return [200, { profile }];
+        return [200, { profile: { ...profile, title } }];
       }
       case "GET /api/ranking":
         return [200, { ranking: await store.ranking(RANKING_SIZE) }];

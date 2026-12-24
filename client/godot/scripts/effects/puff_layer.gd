@@ -71,7 +71,7 @@ func explosion(origin: Vector2, radius: float) -> void:
 func _add(
 	kind: Kind, origin: Vector2, velocity: Vector2, size: float, color: Color = Color(1.0, 0.97, 0.88), life: float = 0.4
 ) -> Puff:
-	if _puffs.size() >= MAX_PARTICLES:
+	if _puffs.size() >= MAX_PARTICLES or not Settings.particles:
 		return null
 	var puff := Puff.new()
 	puff.kind = kind

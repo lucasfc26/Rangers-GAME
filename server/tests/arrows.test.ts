@@ -38,14 +38,6 @@ function until(simulation: ArenaSimulation, done: () => boolean, limit = 600): n
   return types;
 }
 
-function pressInteract(simulation: ArenaSimulation, player: Combatant): void {
-  player.input = { ...player.input, buttons: 0 };
-  simulation.step();
-  player.input = { ...player.input, buttons: Button.interact };
-  simulation.step();
-  player.input = { ...player.input, buttons: 0 };
-}
-
 describe("charging and firing", () => {
   test("speed grows from 350 to 850 px/s over 1.2 seconds and stops there", () => {
     for (const [ticks, expected] of [[36, 600], [72, 850], [200, 850]] as const) {
@@ -112,8 +104,8 @@ describe("platform collision", () => {
     const types = until(simulation, () => arrow.phase === ArrowPhase.resting);
     assert.deepEqual(types, [ArenaEventType.struckPlatform]);
     assert.equal(arrow.y, 800);
-    player.body.x = arrow.x + 40;
-    pressInteract(simulation, player);
+    player.body.x = arrow.x + 20;
+    simulation.step();
     assert.equal(arrow.holder, 0);
   });
 
@@ -150,7 +142,7 @@ describe("platform collision", () => {
 });
 
 describe("hitting players", () => {
-  test("the arrow stops at the first player and drops at their feet", () => {
+  test("the arrow stops at the first player, drops, and can then be theirs", () => {
     const simulation = arena();
     const [player, arrow] = armed(simulation, 0, 1000);
     const near = simulation.addPlayer(1, { x: 1200, y: 800 });
@@ -161,9 +153,6 @@ describe("hitting players", () => {
       hits.push(...simulation.step().filter((e) => e.type === ArenaEventType.struckPlayer).map((e) => e.player));
     }
     assert.deepEqual(hits, [near.id]);
-    assert.equal(arrow.phase, ArrowPhase.resting);
-    assert.ok(Math.abs(arrow.x - near.body.x) < 30);
-    pressInteract(simulation, near);
     assert.equal(arrow.holder, near.id, "the target can steal the arrow");
   });
 
@@ -206,7 +195,7 @@ describe("collecting", () => {
     const simulation = arena();
     const [player, own] = armed(simulation, 0, 1000);
     const spare = simulation.addArrow({ x: 1000, y: 800 });
-    pressInteract(simulation, player);
+    player.input = { buttons: Button.interact, aim: 0 };
     for (let i = 0; i < 10; i++) simulation.step();
     assert.equal(own.holder, 0);
     assert.equal(spare.holder, -1);
@@ -215,31 +204,39 @@ describe("collecting", () => {
 
   test("only one arrow is taken when several are in reach", () => {
     const simulation = arena();
-    const player = simulation.addPlayer(0, { x: 1000, y: 800 });
+    simulation.addPlayer(0, { x: 1000, y: 800 });
     simulation.addArrow({ x: 1025, y: 800 });
     const nearest = simulation.addArrow({ x: 1010, y: 800 });
-    pressInteract(simulation, player);
+    simulation.step();
     assert.deepEqual(simulation.arrows.filter((a) => a.holder === 0), [nearest]);
   });
 
-  test("arrows out of reach stay where they are, and walking over one is not enough", () => {
+  test("walking over an arrow collects it, without any button", () => {
     const simulation = arena();
     const player = simulation.addPlayer(0, { x: 1000, y: 800 });
-    const arrow = simulation.addArrow({ x: 1000 + 18 + ARROW.pickupReach + 1, y: 800 });
-    pressInteract(simulation, player);
-    for (let i = 0; i < ARROW.pickupBufferTicks; i++) simulation.step();
-    assert.equal(arrow.holder, -1);
-    player.body.x = arrow.x;
+    const arrow = simulation.addArrow({ x: 1100, y: 800 });
     for (let i = 0; i < 20; i++) simulation.step();
     assert.equal(arrow.holder, -1);
+    player.input = { buttons: Button.right, aim: 0 };
+    until(simulation, () => arrow.holder === 0, 60);
+    assert.ok(player.body.x > 1100 - 18 - ARROW.touchReach - 5 && player.body.x < 1100, `collected at ${player.body.x}`);
+  });
+
+  test("an arrow knocked loose falls for a moment before anyone can catch it", () => {
+    const simulation = arena();
+    const [player, arrow] = armed(simulation, 0, 1000, 500);
+    simulation.dropArrowOf(player);
+    let ticks = 0;
+    until(simulation, () => (ticks++, arrow.holder === 0), 60);
+    assert.ok(ticks >= ARROW.dropGraceTicks, `caught after ${ticks} ticks`);
   });
 
   test("the closest player wins a contested arrow, whatever the join order", () => {
-    for (const [first, second, winner] of [[970, 1040, 0], [960, 1030, 1]] as const) {
+    for (const [first, second, winner] of [[976, 1025, 0], [975, 1024, 1]] as const) {
       const simulation = arena();
-      const players = [simulation.addPlayer(0, { x: first, y: 800 }), simulation.addPlayer(1, { x: second, y: 800 })];
+      simulation.addPlayer(0, { x: first, y: 800 });
+      simulation.addPlayer(1, { x: second, y: 800 });
       const arrow = simulation.addArrow({ x: 1000, y: 800 });
-      for (const player of players) player.input = { buttons: Button.interact, aim: 0 };
       const collected = simulation.step().filter((e) => e.type === ArenaEventType.collected);
       assert.equal(collected.length, 1);
       assert.equal(arrow.holder, winner);

@@ -7,10 +7,14 @@ export const PlayerState = schema(
     slot: t.uint8(),
     name: t.string(),
     character: t.string(),
+    /** Id of an achievement, or empty. */
+    title: t.string(),
     /** Team index, used only in team modes. */
     team: t.uint8(),
     ready: t.boolean(),
     connected: t.boolean(),
+    /** Percent of the match this client has loaded. */
+    loading: t.uint8(),
     /** Takes part in the current match; false for people watching. */
     inMatch: t.boolean(),
     alive: t.boolean(),

@@ -12,7 +12,7 @@ func _ready() -> void:
 	for definition: Dictionary in GameData.match_config()["settings"]:
 		if definition["group"] != group:
 			group = definition["group"]
-			var heading := UiKit.label(tr("group.%s" % group), 20, UiKit.WOOD_DARK)
+			var heading := UiKit.heading(tr("group.%s" % group), 24, UiKit.RED.darkened(0.15))
 			add_child(heading)
 		add_child(_row(definition))
 
@@ -20,7 +20,7 @@ func _ready() -> void:
 func _row(definition: Dictionary) -> Control:
 	var key: String = definition["key"]
 	var row := HBoxContainer.new()
-	var title := UiKit.label(tr("setting.%s" % key), 17)
+	var title := UiKit.label(tr("setting.%s" % key), 20)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(title)
 	var control: Control
@@ -31,7 +31,7 @@ func _row(definition: Dictionary) -> Control:
 			control = toggle
 		"enum":
 			var options := OptionButton.new()
-			options.add_theme_font_size_override(&"font_size", 16)
+			options.add_theme_font_size_override(&"font_size", 19)
 			for option: String in definition["options"]:
 				options.add_item(tr("%s.%s" % [key, option]))
 			options.item_selected.connect(func(index: int) -> void:
@@ -48,8 +48,8 @@ func _row(definition: Dictionary) -> Control:
 func _stepper(key: String, definition: Dictionary) -> Control:
 	var box := HBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 4)
-	var value := UiKit.label("", 18)
-	value.custom_minimum_size.x = 46
+	var value := UiKit.heading("", 21)
+	value.custom_minimum_size.x = 56
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for direction: int in [-1, 1]:
 		var step := UiKit.button("−" if direction < 0 else "+", func() -> void:
@@ -59,11 +59,7 @@ func _stepper(key: String, definition: Dictionary) -> Control:
 			)
 			changed.emit({key: next})
 		)
-		step.custom_minimum_size = Vector2(36, 34)
-		for state: StringName in [&"normal", &"hover", &"pressed", &"disabled"]:
-			var style: StyleBoxFlat = UiKit.theme().get_stylebox(state, &"Button").duplicate()
-			style.set_content_margin_all(2)
-			step.add_theme_stylebox_override(state, style)
+		step.custom_minimum_size = Vector2(44, 40)
 		if direction > 0:
 			box.add_child(value)
 		box.add_child(step)

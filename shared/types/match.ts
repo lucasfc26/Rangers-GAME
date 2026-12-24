@@ -6,7 +6,7 @@ export type SettingDefinition = { key: string; group: string } & (
   | { type: "bool"; default: boolean }
 );
 
-export type MatchPhase = "lobby" | "countdown" | "playing" | "results";
+export type MatchPhase = "lobby" | "loading" | "countdown" | "playing" | "results";
 
 /** How a mode bends the common rules. */
 export interface ModeRules {

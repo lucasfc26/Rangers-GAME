@@ -1,0 +1,23 @@
+{
+  "sharpMatch": { "minArrows": 8, "minAccuracy": 0.5 },
+  "list": [
+    { "id": "first_blood", "group": "combat", "metric": "eliminations", "goal": 1 },
+    { "id": "hunter", "group": "combat", "metric": "eliminations", "goal": 25 },
+    { "id": "slayer", "group": "combat", "metric": "eliminations", "goal": 100 },
+    { "id": "triple", "group": "combat", "metric": "bestEliminations", "goal": 3 },
+    { "id": "rampage", "group": "combat", "metric": "bestEliminations", "goal": 5 },
+    { "id": "marksman", "group": "combat", "metric": "arrowsHit", "goal": 50 },
+    { "id": "sharpshooter", "group": "combat", "metric": "sharpMatches", "goal": 5 },
+    { "id": "first_win", "group": "heroes", "metric": "wins", "goal": 1 },
+    { "id": "champion", "group": "heroes", "metric": "wins", "goal": 25 },
+    { "id": "many_faces", "group": "heroes", "metric": "charactersPlayed", "goal": 8 },
+    { "id": "master_of_all", "group": "heroes", "metric": "charactersWon", "goal": 8 },
+    { "id": "true_hero", "group": "heroes", "metric": "bestCharacterWins", "goal": 10 },
+    { "id": "on_fire", "group": "special", "metric": "bestStreak", "goal": 3 },
+    { "id": "team_player", "group": "special", "metric": "teamWins", "goal": 5 },
+    { "id": "full_house", "group": "special", "metric": "fullRoomWins", "goal": 1 },
+    { "id": "explorer", "group": "special", "metric": "mapsWon", "goal": 4 },
+    { "id": "chaos_ruler", "group": "special", "metric": "chaosWins", "goal": 3 },
+    { "id": "veteran", "group": "special", "metric": "matches", "goal": 50 }
+  ]
+}

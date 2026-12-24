@@ -55,7 +55,8 @@ Values live in `shared/configurations/arrow.json`.
 | Speed | 350 px/s uncharged to 850 px/s full | Brief |
 | Return of a lost arrow | 3 s | Brief |
 | Arrow gravity | 700 px/s² | Added, tune in playtests |
-| Collect reach | 28 px beyond the hitbox | Added, tune in playtests |
+| Collect reach | 8 px beyond the hitbox | Added, tune in playtests |
+| Catch delay of a dropped arrow | 15 ticks | Added |
 | Launch height | 60% of hitbox height | Added |
 | Shooter grace | 20 ticks, and only until the arrow has left the shooter | Added |
 
@@ -63,12 +64,13 @@ Arrow gravity is lower than character gravity on purpose. With 1300 px/s² a ful
 
 Behaviour the brief left open:
 
-- Collecting takes a press of E. Walking over an arrow is not enough.
+- Touching an arrow collects it, without any button, if you have none. Special weapons and crates still take a press of E, because they replace a choice.
+- An arrow knocked loose falls for a quarter of a second before anyone can catch it.
 - If two players grab the same arrow on the same tick, the closer one gets it.
 - Arrows stay on platform tops. Off walls and undersides they fall down, so they never end up out of reach.
 - Wooden platforms block arrows from every side, even though characters can jump up through them. A character passing through one can still shoot.
 - Your own arrow can hit you on its way back down.
-- An arrow that hits a player falls at that player's feet, and the target may take it.
+- An arrow that hits a player falls near that player, who collects it by touching it when unarmed.
 - A lost arrow returns to the free spawn point farthest from all living players. Leaving the top of the screen does not lose an arrow; a marker shows where it is.
 - A player who falls out gives up the arrow.
 - The preview shows terrain impact only. It does not reveal whether a player would be hit.
@@ -115,3 +117,7 @@ Castle Ruins (default), Wildwood, Volcanic Crater and Skyfall. Proving Grounds i
 ## Characters
 
 Knight, Archer, Barbarian, Goblin, Mage, Skeleton, Dwarf and Rogue. Differences are cosmetic only.
+
+## Achievements
+
+Eighteen goals in three groups (combat, heroes, special), counted by the server from finished matches: `shared/configurations/achievements.json`. Each gives a title to wear, shown under the player's name in the room. They never change how anyone fights.

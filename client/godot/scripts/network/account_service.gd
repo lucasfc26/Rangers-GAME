@@ -7,6 +7,8 @@ const PATH := "user://accounts.cfg"
 const SECTION := "tokens"
 const TIMEOUT := 4.0
 
+var _file: ConfigFile
+
 
 class Reply:
 	extends RefCounted
@@ -30,17 +32,14 @@ static func api_url(server_url: String) -> String:
 
 ## Token for the current server, creating the account the first time. Empty when unavailable.
 func token() -> String:
-	var file := ConfigFile.new()
-	file.load(PATH)
-	var server := Settings.server_url
-	var saved: String = file.get_value(SECTION, server.md5_text(), "")
+	var key := Settings.server_url.md5_text()
+	var saved: String = _tokens().get_value(SECTION, key, "")
 	if not saved.is_empty():
 		return saved
 	var reply := await request(HTTPClient.METHOD_POST, "/accounts", Settings.profile())
 	if not reply.ok():
 		return ""
-	file.set_value(SECTION, server.md5_text(), reply.body["token"])
-	file.save(PATH)
+	_remember(key, reply.body["token"])
 	return reply.body["token"]
 
 
@@ -63,15 +62,37 @@ func fetch_mine() -> Reply:
 	return reply
 
 
+## Wears the title of a completed achievement; empty takes it off.
+func wear_title(id: String) -> Reply:
+	return await request(HTTPClient.METHOD_PATCH, "/me", {"title": id}, await token())
+
+
+## Whether the chosen server answers.
+func is_server_up() -> bool:
+	return (await request(HTTPClient.METHOD_GET, "/health")).ok()
+
+
 func fetch_ranking() -> Reply:
 	return await request(HTTPClient.METHOD_GET, "/ranking")
 
 
+## Tokens by server. In a sandbox they only live in memory.
+func _tokens() -> ConfigFile:
+	if _file == null:
+		_file = ConfigFile.new()
+		if not Settings.sandboxed:
+			_file.load(PATH)
+	return _file
+
+
+func _remember(key: String, value: Variant) -> void:
+	_tokens().set_value(SECTION, key, value)
+	if not Settings.sandboxed:
+		_file.save(PATH)
+
+
 func _forget() -> void:
-	var file := ConfigFile.new()
-	file.load(PATH)
-	file.set_value(SECTION, Settings.server_url.md5_text(), null)
-	file.save(PATH)
+	_remember(Settings.server_url.md5_text(), null)
 
 
 func request(method: HTTPClient.Method, path: String, body: Dictionary = {}, bearer: String = "") -> Reply:
