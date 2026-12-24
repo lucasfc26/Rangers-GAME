@@ -21,6 +21,7 @@ func _ready() -> void:
 		_heroes.append(CharacterPreview.new(Vector2(330, 400), 4.2))
 		_heroes[i].position = Vector2(70 if i == 0 else 1190, 440)
 		_heroes[i].size = Vector2(330, 400)
+		_heroes[i].faces_left = i == 1
 		add_child(_heroes[i])
 	add_child(GameLogo.new())
 	var tagline := UiKit.banner(tr("menu.tagline"), 26)
@@ -61,8 +62,8 @@ func _open(screen: String) -> void:
 		child.queue_free()
 	var ids: Array = GameData.match_config()["characters"]
 	var rival: String = ids[(ids.find(Settings.character) + 3) % ids.size()]
-	_heroes[0].show_character(Settings.character, GameData.player_color(0))
-	_heroes[1].show_character(rival, GameData.player_color(1), CharacterView.Gesture.TAUNT)
+	_heroes[0].show_character(Settings.character)
+	_heroes[1].show_character(rival, CharacterView.Gesture.TAUNT)
 	for hero: CharacterPreview in _heroes:
 		hero.visible = screen != "characters" and screen != "statistics"
 	_panel.reset_size()

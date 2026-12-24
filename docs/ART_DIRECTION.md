@@ -11,12 +11,16 @@ High-quality cartoon fantasy. **Never pixel art or retro styling.**
 
 ## How the art is made
 
-Everything is vector art drawn in code, so it is sharp at any resolution and needs no asset licences. No illustrator has worked on it: it is a consistent cartoon style, not hand-painted artwork. Any part can be replaced by illustrations without touching the rules.
+The eight characters are illustrations: the project owner supplied `tools/characters/reference.png`, and `node tools/make-characters.mjs` cuts it into parts (head, body, legs, cape or hair, hand, bow), repairs what arms and bows covered, and writes `client/godot/assets/characters`. The menus show each illustration whole; matches animate the parts. Everything else is vector art drawn in code.
+
+Arms are generated in each character's colours, and everyone shoots the goblin's bow, because the sheet shows each character in one pose only. A rim in the player's colour surrounds every fighter, since clothes no longer change colour.
+
+To adjust a part, run the tool with `--grid=<folder>` for views with coordinates, edit `tools/characters/parts.mjs` and run it again. The sheet is about 270 pixels per character: enough for matches at 4K, slightly soft for the two large characters on the main menu.
 
 | What | Where |
 |---|---|
-| Eight characters: body, face, poses | `scripts/characters/character_view.gd`, `character_pose.gd`, `character_face.gd` |
-| What makes each one different | `scripts/characters/outfits/` |
+| Eight characters: cutting | `tools/characters/`, `tools/make-characters.mjs` |
+| Eight characters: poses and drawing | `scripts/characters/character_view.gd`, `character_pose.gd`, `character_art.gd` |
 | Arrow, special weapons, crates | `scripts/effects/cartoon_draw.gd`, `scripts/weapons/weapon_art.gd` |
 | Platforms, cracks, debris | `scripts/arena/arena_view.gd`, `scripts/effects/puff_layer.gd` |
 | Biome colours and backgrounds | `scripts/arena/arena_theme.gd`, `scripts/arena/scenery/` |

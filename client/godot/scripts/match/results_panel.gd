@@ -60,7 +60,7 @@ func show_results(results: Dictionary) -> void:
 	for player: Dictionary in results["players"]:
 		if results["winners"].has(player["slot"]):
 			var winner := CharacterPreview.new(Vector2(110, 118), 1.45)
-			winner.show_character(player["character"], _color_of(player), CharacterView.Gesture.VICTORY)
+			winner.show_character(player["character"], CharacterView.Gesture.VICTORY)
 			_podium.add_child(winner)
 	if names.is_empty():
 		_title.text = tr("results.draw")

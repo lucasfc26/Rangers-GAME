@@ -71,7 +71,7 @@ func show_player(player: ArenaState.PlayerState, color: Color, is_host: bool, is
 	_show_arrows(is_me)
 	# Ready players dance.
 	var gesture := CharacterView.Gesture.TAUNT if player.ready else CharacterView.Gesture.NONE
-	_preview.show_character(player.character, color, gesture)
+	_preview.show_character(player.character, gesture)
 	_preview.modulate = Color.WHITE if player.connected else Color(1, 1, 1, 0.4)
 	_name.text = player.name
 	_name.add_theme_font_size_override(&"font_size", 20)

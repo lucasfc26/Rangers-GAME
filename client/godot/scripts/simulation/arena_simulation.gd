@@ -294,6 +294,7 @@ func _move_arrow(arrow: ArenaArrow) -> void:
 			_drop(arrow)
 		if was_flying:
 			_emit(ArenaEvent.Type.STRUCK_PLATFORM, -1, arrow.id)
+			_events[-1].material = contact.material
 		return
 
 	arrow.x = x1

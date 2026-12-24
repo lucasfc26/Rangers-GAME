@@ -23,18 +23,18 @@ func _ready() -> void:
 	add_child(grid)
 	var ids: Array = GameData.match_config()["characters"]
 	for i: int in ids.size():
-		grid.add_child(_choice(ids[i], GameData.player_color(i)))
+		grid.add_child(_choice(ids[i]))
 	_mark(Settings.character)
 	var back := UiKit.tint(UiKit.button(tr("common.save"), _close), UiKit.GREEN)
 	add_child(back)
 	_buttons[Settings.character].grab_focus.call_deferred()
 
 
-func _choice(id: String, color: Color) -> Button:
+func _choice(id: String) -> Button:
 	var button := UiKit.button("", _choose.bind(id))
 	button.custom_minimum_size = Vector2(176, 176)
-	var preview := CharacterPreview.new(Vector2(176, 134), 1.3)
-	preview.show_character(id, color)
+	var preview := CharacterPreview.new(Vector2(176, 138), 1.6)
+	preview.show_character(id)
 	button.add_child(preview)
 	var title := UiKit.banner(tr("character.%s" % id), 18)
 	title.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)

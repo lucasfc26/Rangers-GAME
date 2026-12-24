@@ -41,6 +41,7 @@ In the game: Play, Create room, share the code. Practice needs no server. To pla
 | `npm run balance` | Bot matches on every map and mode |
 | `npm run sync` | Copy shared JSON to the client and regenerate the reference traces |
 | `npm run editor` | Open the client in the Godot editor |
+| `node tools/make-characters.mjs` | Cut the character illustrations into animated parts |
 | `node tools/make-audio.mjs` | Regenerate all sounds and music |
 
 Run `npm run sync` after changing anything in `shared/configurations`, `shared/protocols` or the server's movement, arrow or terrain code. The PostgreSQL test only runs when `TEST_DATABASE_URL` points at an empty database.

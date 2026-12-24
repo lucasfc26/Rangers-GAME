@@ -1,7 +1,7 @@
 class_name CharacterView
 extends Node2D
-## An animated character. The node's origin is the feet; poses come from the simulated body plus
-## short reactions (jump, landing, shot, throw, pickup, hit, death) blended on top.
+## An animated character put together from illustrated parts. The node's origin is the feet; poses come
+## from the simulated body plus short reactions (jump, landing, shot, throw, pickup, hit, death) on top.
 
 const TAKEOFF_TIME := 0.16
 const LANDING_TIME := 0.2
@@ -11,6 +11,14 @@ const HURT_TIME := 0.28
 const THROW_TIME := 0.24
 const PICKUP_TIME := 0.26
 const DEATH_TIME := 1.1
+
+## Joints at rest, from the feet, facing right.
+const HIP := Vector2(0, -17)
+const CHEST := Vector2(0, -25)
+const HEAD := Vector2(2, -46)
+const NECK := Vector2(0, -36)
+const BACK_SHOULDER := Vector2(-10, -5)
+const FRONT_SHOULDER := Vector2(8, -6)
 
 enum Gesture { NONE, TAUNT, VICTORY }
 
@@ -22,7 +30,7 @@ var gesture := Gesture.NONE
 var weapon := ""
 var aiming_throw := false
 
-var _outfit: Outfit = KnightOutfit.new()
+var _art: CharacterArt
 var _since_redraw := randf() * 0.03
 var _pose := CharacterPose.new()
 var _full_speed := 240.0
@@ -46,7 +54,7 @@ var _free_hands := 0.0
 
 func setup(character: String, color: Color) -> void:
 	_full_speed = GameData.movement_config().horizontal_speed
-	_outfit = Outfit.named(character)
+	_art = CharacterArt.named(character)
 	_pose.color = color
 
 
@@ -127,7 +135,7 @@ func _update_pose(body: PlayerBody, delta: float) -> void:
 	var breath := sin(p.clock * 3.0) * 0.9 * (1.0 - minf(p.run, 1.0))
 	# Walking barely bounces; running does.
 	var bob := absf(sin(_stride)) * 3.6 * p.run * p.run
-	var drop := 15.0 * p.crouch
+	var drop := 18.0 * p.crouch
 	var reach := sin(PI * (1.0 - _pickup / PICKUP_TIME)) if _pickup > 0.0 else 0.0
 	var dance := sin(p.clock * 9.0) * 3.0 * _free_hands
 	p.hip = Vector2(dance * 0.5, -17.0 - bob + drop * 0.55)
@@ -181,110 +189,194 @@ func _base_transform() -> Transform2D:
 	return turned * Transform2D(tilt, Vector2((1.0 + squash * 0.7) * _facing, 1.0 - squash), 0.0, Vector2.ZERO)
 
 
+## One part of the picture: a character part, or the carried weapon when `part` is empty.
+class Piece:
+	extends RefCounted
+	var part: StringName
+	var transform: Transform2D
+
+	func _init(new_part: StringName, new_transform: Transform2D) -> void:
+		part = new_part
+		transform = new_transform
+
+
 func _draw() -> void:
-	var p := _pose
-	var base := _base_transform()
+	if _art == null:
+		return
 	self_modulate.a = clampf(_death / DEATH_TIME * 3.0, 0.0, 1.0) if _death > 0.0 else 1.0
-	draw_set_transform_matrix(base)
-	if not weapon.is_empty() and not aiming_throw:
-		var on_back := Transform2D(-PI / 2.0 - 0.5, Vector2(0.8, 0.8), 0.0, p.chest + Vector2(-13.0, -10.0))
-		WeaponArt.weapon_in(self, weapon, base * on_back)
-		draw_set_transform_matrix(base)
-	_outfit.back(self, p)
-	_draw_back_arm()
-	_draw_leg(p.hip + Vector2(-6.0, 0.0), -p.swing, p.lift)
-	_draw_leg(p.hip + Vector2(6.0, 0.0), p.swing, -p.lift)
-	_outfit.torso(self, p)
-	_outfit.head(self, p)
-	if _death > 0.0:
-		pass
-	elif _free_hands > 0.5:
-		_draw_raised_arm(p.chest + Vector2(9.0, -4.0), 1.0)
-	elif aiming_throw or _throw > 0.0:
-		_draw_throwing_arm()
-	elif _pickup > 0.0:
-		_draw_limb(p.chest + Vector2(9.0, -2.0), Vector2(20.0, -6.0))
-	else:
-		_draw_bow(Vector2(0.0, lerpf(-33.6, -21.6, p.crouch) - absf(sin(_stride)) * 3.6 * p.run * p.run))
+	var pieces := _body_pieces(_base_transform())
+	var arms := _arm_pieces(_base_transform())
+	# All rims first, so together they outline the whole figure in the player's colour.
+	for piece: Piece in pieces + arms:
+		var outline := StringName(piece.part + "_rim")
+		if _art.has(outline):
+			draw_set_transform_matrix(piece.transform)
+			_art.draw(self, outline, _pose.color)
+	for piece: Piece in pieces:
+		_draw_piece(piece)
+	if _shows_bow():
+		_draw_string()
+	for piece: Piece in arms:
+		_draw_piece(piece)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if _death > 0.0:
 		_draw_soul()
 
 
-func _draw_limb(shoulder: Vector2, hand: Vector2) -> void:
-	CartoonDraw.limb(self, shoulder, hand, 6.0, _outfit.sleeve)
-	CartoonDraw.oval(self, hand, Vector2(5.0, 5.0), _outfit.hand, 2.5)
+func _draw_piece(piece: Piece) -> void:
+	draw_set_transform_matrix(piece.transform)
+	if piece.part.is_empty():
+		WeaponArt.weapon_in(self, weapon, piece.transform)
+	else:
+		_art.draw(self, piece.part)
 
 
-func _draw_back_arm() -> void:
+## A turn around a joint, plus a shift.
+func _around(joint: Vector2, angle: float, shift: Vector2, stretch: Vector2 = Vector2.ONE) -> Transform2D:
+	return Transform2D(angle, stretch, 0.0, joint + shift) * Transform2D(0.0, -joint)
+
+
+func _body_pieces(base: Transform2D) -> Array[Piece]:
 	var p := _pose
-	var shoulder := p.chest + Vector2(-9.0, -3.0)
-	if _free_hands > 0.5 and _death <= 0.0:
-		_draw_raised_arm(shoulder, -1.0)
-		return
-	if _draw_strength > 0.0:
-		return
-	var hand := shoulder + Vector2(-p.swing * 12.0 + 2.0, 12.0 - absf(p.swing) * 3.0)
-	if not p.grounded:
-		hand = shoulder + Vector2(-9.0, -7.0 if _velocity.y > 0.0 else 7.0)
-	_draw_limb(shoulder, hand)
+	var pieces: Array[Piece] = []
+	var chest := base * _around(CHEST, 0.03 * sin(p.clock * 3.0) * (1.0 - minf(p.run, 1.0)), p.chest - CHEST)
+	var look := clampf(p.gaze.y, -1.0, 1.0) * 0.14 - 0.12 * _recoil / RECOIL_TIME - 0.2 * _hurt / HURT_TIME
+	var head := base * _around(NECK, look, p.head - HEAD)
+	if not weapon.is_empty() and not aiming_throw:
+		pieces.append(Piece.new(&"", base * Transform2D(-PI / 2.0 - 0.5, Vector2(0.8, 0.8), 0.0, p.chest + Vector2(-13.0, -10.0))))
+	if _art.has(&"back"):
+		# Cloth and hair trail behind the motion and lift while falling.
+		var trail := clampf(p.forward, -1.0, 1.2) * 0.28 + maxf(-p.rise, 0.0) * 0.35 + sin(p.clock * 6.0) * (0.03 + 0.05 * minf(p.run, 1.0))
+		var follows := head if _art.back_follows == "head" else chest
+		var joint := _art.pivot(&"back")
+		pieces.append(Piece.new(&"back", follows * _around(joint, trail, Vector2.ZERO)))
+	if not _shows_bow() or _draw_strength <= 0.0:
+		_add_arm(pieces, base, base * (p.chest + BACK_SHOULDER), base * _back_hand())
+	_add_leg(pieces, base, &"leg_back", -p.swing, p.lift)
+	_add_leg(pieces, base, &"leg_front", p.swing, -p.lift)
+	pieces.append(Piece.new(&"body", chest))
+	pieces.append(Piece.new(&"head", head))
+	var eyes := _eyes()
+	if not eyes.is_empty():
+		pieces.append(Piece.new(eyes, head))
+	return pieces
 
 
-## Cheering or waving, one arm each side.
-func _draw_raised_arm(shoulder: Vector2, side: float) -> void:
-	var wave := sin(_pose.clock * 11.0 + side) * 5.0
-	var hand := shoulder + Vector2(side * 11.0 + wave, -19.0)
-	if gesture == Gesture.TAUNT and side < 0.0:
-		hand = shoulder + Vector2(-9.0, 7.0)
-	_draw_limb(shoulder, hand)
+func _eyes() -> StringName:
+	match _pose.mood:
+		CharacterPose.Mood.DEAD:
+			return &"eyes_out"
+		CharacterPose.Mood.HURT:
+			return &"eyes_hurt"
+		CharacterPose.Mood.HAPPY:
+			return &"eyes_shut"
+	return &"eyes_shut" if _pose.is_blinking() else &""
 
 
-func _draw_leg(hip: Vector2, swing: float, lift: float) -> void:
-	var foot := Vector2(hip.x + swing * 13.0, -5.0 - maxf(lift, 0.0) * 8.0)
+func _add_leg(pieces: Array[Piece], base: Transform2D, part: StringName, swing: float, lift: float) -> void:
+	var hip := _art.pivot(part)
+	var drop := _pose.hip.y - HIP.y
+	var angle := -swing * 0.6
+	# The feet stay on the floor when the hips sink.
+	var length := clampf((-hip.y - drop) / -hip.y, 0.3, 1.2) - maxf(lift, 0.0) * 0.28
 	if not _pose.grounded:
 		# Tuck while rising, reach for the floor while falling.
 		var fall := clampf(_velocity.y / 500.0, -1.0, 1.0)
-		foot = hip + Vector2(signf(hip.x) * 4.0 - 3.0 * fall, 9.0 + 3.0 * fall)
-	CartoonDraw.limb(self, hip, foot, 7.0, _outfit.leg)
-	CartoonDraw.shape(self, CartoonDraw.rounded_rect(Rect2(foot + Vector2(-6.0, -4.0), Vector2(15.0, 9.0)), 4.0), _outfit.boot, 2.5)
+		length = 0.84 + 0.16 * fall
+		angle = (0.35 if part == &"leg_back" else -0.5) * (0.6 - 0.4 * fall)
+	pieces.append(Piece.new(part, base * _around(hip, angle, Vector2(_pose.hip.x, drop), Vector2(1.0, length))))
 
 
-## Drawn in aim space (x along the aim), so the bow always points where the arrow will go.
-func _draw_bow(origin: Vector2) -> void:
-	var kick := -5.0 * _recoil / RECOIL_TIME
+## Shoulder and hand are in the node's space; the light stays on top whichever way the arm points.
+func _add_arm(pieces: Array[Piece], base: Transform2D, shoulder: Vector2, hand: Vector2) -> void:
+	var reach := hand - shoulder
+	var flip := signf(base.x.x) if absf(base.x.x) > 0.01 else _facing
+	pieces.append(Piece.new(&"arm", Transform2D(reach.angle(), Vector2(reach.length() / CharacterArt.ARM_LENGTH, 0.95 * flip), 0.0, shoulder)))
+	pieces.append(Piece.new(&"hand", Transform2D(reach.angle() if flip > 0.0 else reach.angle() + PI, Vector2(flip, 1.0), 0.0, hand)))
+
+
+func _shows_bow() -> bool:
+	return _death <= 0.0 and _free_hands <= 0.5 and not aiming_throw and _throw <= 0.0 and _pickup <= 0.0
+
+
+func _back_hand() -> Vector2:
+	var p := _pose
+	var shoulder := p.chest + BACK_SHOULDER
+	if _free_hands > 0.5 and _death <= 0.0:
+		return _raised_hand(shoulder, -1.0)
+	if not p.grounded:
+		return shoulder + Vector2(-13.0, -7.0 if _velocity.y > 0.0 else 7.0)
+	return shoulder + Vector2(-p.swing * 12.0 - 5.0, 13.0 - absf(p.swing) * 3.0)
+
+
+## Cheering or waving, one arm each side.
+func _raised_hand(shoulder: Vector2, side: float) -> Vector2:
+	if gesture == Gesture.TAUNT and side < 0.0:
+		return shoulder + Vector2(-10.0, 9.0)
+	return shoulder + Vector2(side * 14.0 + sin(_pose.clock * 11.0 + side) * 4.0, -17.0)
+
+
+## Arms in front of the body, with whatever they hold.
+func _arm_pieces(base: Transform2D) -> Array[Piece]:
+	var pieces: Array[Piece] = []
+	var shoulder := base * (_pose.chest + FRONT_SHOULDER)
+	if _death > 0.0:
+		return pieces
+	if _free_hands > 0.5:
+		_add_arm(pieces, base, shoulder, base * _raised_hand(_pose.chest + FRONT_SHOULDER, 1.0))
+	elif aiming_throw or _throw > 0.0:
+		var hand := _throwing_hand()
+		if aiming_throw and not weapon.is_empty():
+			pieces.append(Piece.new(&"", Transform2D(_aim - _facing * 0.5, hand)))
+		_add_arm(pieces, base, shoulder, hand)
+	elif _pickup > 0.0:
+		_add_arm(pieces, base, shoulder, shoulder + Vector2(17.0 * _facing, 14.0))
+	else:
+		var aim := _aim_transform()
+		var bend := Vector2(1.0 + 0.35 * _draw_strength, 1.0 - 0.08 * _draw_strength)
+		pieces.append(Piece.new(&"bow", aim * Transform2D(0.0, bend, 0.0, Vector2(_grip(), 0.0))))
+		_add_arm(pieces, base, shoulder, aim * Vector2(_grip(), 0.0))
+		if _draw_strength > 0.0:
+			_add_arm(pieces, base, base * (_pose.chest + BACK_SHOULDER), aim * Vector2(_nock(), 0.0))
+	return pieces
+
+
+## Aim space has x along the aim, so the bow always points where the arrow will go. It is mirrored
+## rather than turned over when facing left.
+func _aim_transform() -> Transform2D:
+	var bounce := absf(sin(_stride)) * 3.6 * _pose.run * _pose.run
 	var tremble := sin(_pose.clock * 70.0) * 0.8 if _draw_strength >= 1.0 else 0.0
-	draw_set_transform_matrix(Transform2D(_aim, origin + Vector2(0.0, tremble)))
-	var bend := 3.0 * _draw_strength
-	var grip := Vector2(30.0 + kick, 0.0)
-	var top := grip + Vector2(-9.0 - bend, -20.0 + bend)
-	var bottom := grip + Vector2(-9.0 - bend, 20.0 - bend)
-	var nock := Vector2(top.x - 13.0 * _draw_strength + sin(_recoil * 110.0) * 16.0 * _recoil, 0.0)
-	draw_polyline(PackedVector2Array([top, nock, bottom]), Color("f4ecd8"), 1.8)
-	var stave := PackedVector2Array()
-	for i: int in 13:
-		var along := i / 6.0 - 1.0
-		stave.append(Vector2(lerpf(grip.x, top.x, along * along), top.y * -along))
-	draw_polyline(stave, CartoonDraw.INK, 8.0)
-	draw_polyline(stave, Outfit.LEATHER.lightened(0.15), 4.0)
+	return Transform2D(_aim, Vector2(1.0, _facing), 0.0, Vector2(0.0, _hand_height() - bounce + tremble))
+
+
+## Where shots start: 60% of the hitbox.
+func _hand_height() -> float:
+	return lerpf(-33.6, -21.6, _pose.crouch)
+
+
+func _grip() -> float:
+	return 27.0 - 5.0 * _recoil / RECOIL_TIME
+
+
+## Where the string is held, along the aim.
+func _nock() -> float:
+	return _grip() - 9.0 - 14.0 * _draw_strength + sin(_recoil * 110.0) * 16.0 * _recoil
+
+
+func _draw_string() -> void:
+	draw_set_transform_matrix(_aim_transform())
+	var tip := Vector2(_grip() - 8.7 * (1.0 + 0.35 * _draw_strength), 26.0 * (1.0 - 0.08 * _draw_strength))
+	var nock := Vector2(_nock(), 0.0)
+	draw_polyline(PackedVector2Array([tip * Vector2(1, -1), nock, tip]), Color("f4ecd8"), 1.4)
 	if _armed:
-		CartoonDraw.arrow(self, nock + Vector2(38.0, 0.0), 0.0)
-	_draw_limb(Vector2(7.0, 4.0), grip + Vector2(-3.0, 1.0))
-	if _draw_strength > 0.0:
-		CartoonDraw.oval(self, nock, Vector2(5.0, 5.0), _outfit.hand, 2.5)
+		CartoonDraw.arrow(self, nock + Vector2(36.0, 0.0), 0.0, 36.0)
 
 
 ## Winds up behind the head, then swings along the aim.
-func _draw_throwing_arm() -> void:
-	var origin := Vector2(0.0, lerpf(-33.6, -21.6, _pose.crouch))
+func _throwing_hand() -> Vector2:
 	var swing := 1.0 - _throw / THROW_TIME if _throw > 0.0 else 0.0
 	var angle := _aim - _facing * lerpf(2.3, -0.4, sqrt(swing))
-	var hand := origin + Vector2.from_angle(angle) * 25.0
-	draw_set_transform_matrix(Transform2D.IDENTITY)
-	if aiming_throw and not weapon.is_empty():
-		var held := Transform2D(_aim - _facing * 0.5, hand)
-		WeaponArt.weapon_in(self, weapon, held)
-		draw_set_transform_matrix(Transform2D.IDENTITY)
-	_draw_limb(origin + Vector2(5.0 * _facing, 4.0), hand)
+	return Vector2(0.0, _hand_height()) + Vector2.from_angle(angle) * 27.0
 
 
 ## A little ghost leaves the fallen body.

@@ -22,6 +22,6 @@ All eight milestones of the brief are implemented.
 
 ## Ideas for later
 
-- Illustrated art in place of the code-drawn vector art.
+- Illustrated maps and weapons, to match the illustrated characters.
 - Accounts that move between computers.
 - Lag compensation, if real matches show it is needed.

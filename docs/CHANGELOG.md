@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 – 2026-12-24
+
+- The eight characters are now illustrations, animated in matches and shown whole in the menus.
+- Players are told apart by a coloured rim as well as their name.
+- Arrows are drawn finer, with light and shade.
+- Fixed: practice stopped showing impact dust and sound when an arrow hit a platform.
+
 ## 1.0.0 – 2026-12-24
 
 - Windows build (`npm run build:windows`) with an optional built-in server address.

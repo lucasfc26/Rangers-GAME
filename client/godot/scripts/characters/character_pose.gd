@@ -1,7 +1,7 @@
 class_name CharacterPose
 extends RefCounted
 ## Where the parts of a character are this frame, in feet-origin space facing right.
-## CharacterView computes it; outfits draw on top of it.
+## CharacterView computes it and draws the parts accordingly.
 
 enum Mood { CALM, FOCUSED, SCARED, HURT, DEAD, HAPPY }
 
@@ -24,11 +24,6 @@ var gaze := Vector2.RIGHT
 var mood := Mood.CALM
 ## Player colour.
 var color := Color("3f7fe0")
-
-
-## Sideways sway of hair, plumes and cloth, trailing behind the motion.
-func sway(amount: float, speed: float = 5.0) -> float:
-	return clampf(forward, -1.0, 1.0) * amount + sin(clock * speed) * amount * 0.25
 
 
 func is_blinking() -> bool:

@@ -75,7 +75,7 @@ The viewport is 1600×900, exactly one arena, scaled with its aspect ratio kept.
 
 ## Drawing cost
 
-All art is vector shapes. Three rules keep eight fighters at about 5 ms per frame (measured at 1600×900 on an RTX 5060, against 25 ms before):
+Characters are textures; the rest is vector shapes. Three rules keep eight fighters at about 5 ms per frame (measured at 1600×900 on an RTX 5060, against 25 ms before):
 
 - Strokes are not antialiased one by one; the viewport's MSAA does it.
 - Whatever rarely changes (background, terrain) is painted once into a `StillLayer`.

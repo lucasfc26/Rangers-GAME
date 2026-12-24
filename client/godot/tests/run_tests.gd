@@ -21,6 +21,7 @@ func _ready() -> void:
 	_test_combat_matches_server()
 	_test_terrain_matches_server()
 	_test_preview_matches_flight()
+	_test_character_art()
 	_check(await _test_practice_scene() == true, "the practice scene test ran to the end")
 	for failure: String in _failures:
 		printerr("FAIL ", failure)
@@ -281,7 +282,27 @@ func _test_scene_combat(game: PracticeArena) -> bool:
 	game.player.body = PlayerBody.at(Vector2(spare.x, spare.y))
 	await _tap_interact()
 	_check(spare.holder == -1 and own.holder == 0, "a second arrow cannot be collected")
+
+	# Shooting the ground plays the sound of what was hit.
+	game.player.body = PlayerBody.at(Vector2(1300, 670))
+	await _ticks(3)
+	_mouse_button(true, Vector2(1300, 890))
+	await _ticks(5)
+	_mouse_button(false, Vector2(1300, 890))
+	await _ticks(20)
+	_check(game.shots == 2 and own.phase == ArenaArrow.Phase.RESTING, "an arrow shot at the ground stays there")
 	return true
+
+
+## Every character that can be chosen has all the parts its animations use.
+func _test_character_art() -> void:
+	for id: String in GameData.match_config()["characters"]:
+		var art := CharacterArt.named(id)
+		for part: StringName in [&"head", &"body", &"leg_back", &"leg_front", &"arm", &"hand", &"bow"]:
+			_check(art.has(part) and art.has(StringName(part + "_rim")), "%s has %s" % [id, part])
+		for part: StringName in [&"eyes_shut", &"eyes_hurt", &"eyes_out"]:
+			_check(art.has(part), "%s has %s" % [id, part])
+		_check(art.portrait != null, "%s has a portrait" % id)
 
 
 func _tap_interact() -> void:

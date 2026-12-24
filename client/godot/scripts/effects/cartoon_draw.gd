@@ -80,16 +80,22 @@ static func arrow(canvas: CanvasItem, tip: Vector2, angle: float, length: float 
 	var along := Vector2.from_angle(angle)
 	var side := along.orthogonal()
 	var tail := tip - along * length
-	canvas.draw_line(tail, tip - along * 6.0, INK, 7.0)
-	canvas.draw_line(tail, tip - along * 6.0, Color("e2b878"), 3.0)
+	# Light comes from above, whichever way the arrow points.
+	var up := side if side.y < 0.0 else -side
+	canvas.draw_line(tail, tip - along * 6.0, INK, 5.2)
+	canvas.draw_line(tail, tip - along * 6.0, Color("9a5f38"), 2.8)
+	canvas.draw_line(tail + up * 0.7, tip - along * 6.0 + up * 0.7, Color("d79a5f"), 1.2)
 	shape(canvas, PackedVector2Array([
-		tip, tip - along * 12.0 + side * 6.0, tip - along * 9.0, tip - along * 12.0 - side * 6.0
-	]), Color("dfe7f3"), 2.0)
+		tip, tip - along * 12.5 + side * 5.6, tip - along * 9.5, tip - along * 12.5 - side * 5.6
+	]), Color("8f9bb0"), 1.8)
+	canvas.draw_colored_polygon(PackedVector2Array([
+		tip - along * 1.4, tip - along * 11.4 + up * 4.4, tip - along * 9.2
+	]), Color("eef3fb"))
 	for direction: float in [-1.0, 1.0]:
 		shape(canvas, PackedVector2Array([
-			tail + along * 11.0, tail + along * 5.0 + side * 6.5 * direction,
-			tail - along * 4.0 + side * 6.5 * direction, tail
-		]), Color("e8504a"), 1.8)
+			tail + along * 10.0, tail + along * 5.5 + side * 4.8 * direction,
+			tail - along * 3.0 + side * 5.2 * direction, tail
+		]), Color("f06a5e") if side * direction == up else Color("c93b3e"), 1.5)
 
 
 ## A thick rounded limb with an outline.

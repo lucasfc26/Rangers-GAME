@@ -19,6 +19,7 @@ class PlatformContact:
 	var landed: bool
 	## Direction away from a side that was hit; 0 for tops and undersides.
 	var away_x: float
+	var material: String
 
 
 ## Where a segment enters a box, or null when it misses. Touching an edge is a miss.
@@ -71,6 +72,7 @@ static func first_platform_contact(
 			continue
 		best = PlatformContact.new()
 		best.t = entry.t
+		best.material = p.material
 		if entry.through_side:
 			var from_left := x1 > x0
 			best.x = p.x if from_left else p.x + p.w
