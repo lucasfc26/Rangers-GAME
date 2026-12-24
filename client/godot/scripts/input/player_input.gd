@@ -6,6 +6,14 @@ extends RefCounted
 const MOVE_DEADZONE := 0.35
 const AIM_DEADZONE := 0.4
 
+## Actions where a quick tap between two ticks must still count.
+const _TAPPED: Dictionary[StringName, int] = {
+	&"interact": PlayerButtons.INTERACT,
+	&"throw": PlayerButtons.THROW,
+	&"discard": PlayerButtons.DISCARD,
+	&"taunt": PlayerButtons.TAUNT,
+}
+
 var _aim: float = 0.0
 var _last_mouse := Vector2.INF
 var _attack_held := false
@@ -20,6 +28,9 @@ static func register_actions() -> void:
 	_bind(&"sprint", [_key(KEY_SHIFT), _pad(JOY_BUTTON_LEFT_SHOULDER)])
 	_bind(&"attack", [_mouse(MOUSE_BUTTON_LEFT), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
 	_bind(&"interact", [_key(KEY_E), _pad(JOY_BUTTON_X)])
+	_bind(&"throw", [_mouse(MOUSE_BUTTON_RIGHT), _key(KEY_F), _axis(JOY_AXIS_TRIGGER_LEFT, 1.0), _pad(JOY_BUTTON_RIGHT_SHOULDER)])
+	_bind(&"discard", [_key(KEY_Q), _pad(JOY_BUTTON_B)])
+	_bind(&"taunt", [_key(KEY_T), _pad(JOY_BUTTON_Y)])
 	_bind(&"aim_left", [_axis(JOY_AXIS_RIGHT_X, -1.0)])
 	_bind(&"aim_right", [_axis(JOY_AXIS_RIGHT_X, 1.0)])
 	_bind(&"aim_up", [_axis(JOY_AXIS_RIGHT_Y, -1.0)])
@@ -48,8 +59,9 @@ func buttons() -> int:
 		mask |= PlayerButtons.CROUCH
 	if Input.is_action_pressed(&"sprint"):
 		mask |= PlayerButtons.SPRINT
-	if Input.is_action_pressed(&"interact") or Input.is_action_just_pressed(&"interact"):
-		mask |= PlayerButtons.INTERACT
+	for action: StringName in _TAPPED:
+		if Input.is_action_pressed(action) or Input.is_action_just_pressed(action):
+			mask |= _TAPPED[action]
 	if not Input.is_action_pressed(&"attack"):
 		_attack_held = false
 	if _attack_held or _attack_latched:

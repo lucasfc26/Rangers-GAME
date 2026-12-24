@@ -36,3 +36,7 @@ static func match_config() -> Dictionary:
 
 static func player_color(slot: int) -> Color:
 	return Color(str(match_config()["playerColors"][slot]))
+
+
+static func team_color(team: int) -> Color:
+	return Color(str(match_config()["teamColors"][team]))

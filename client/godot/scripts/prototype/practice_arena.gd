@@ -22,6 +22,7 @@ var _arrow_config: ArrowConfig
 var _input := PlayerInput.new()
 var _dummies: Dictionary[int, TrainingDummy] = {}
 var _previous_feet: Vector2
+var _previous_tips: Array[Vector2] = []
 var _next_spawn := 0
 var _respawn_in := 0.0
 
@@ -51,7 +52,7 @@ func _ready() -> void:
 	for spawn: int in DUMMY_SPAWNS:
 		_add_dummy(_map.spawns[spawn])
 	simulation.add_arrow(_map.spawns[SPARE_ARROW_SPAWN])
-	_arrows.setup(simulation, player)
+	_remember_arrows()
 	_respawn()
 
 
@@ -74,7 +75,7 @@ func _physics_process(delta: float) -> void:
 	var fall_speed := player.body.vy
 	player.input_aim = _input.aim_from(simulation.launch_point(player), get_global_mouse_position())
 	player.input_buttons = _input.buttons()
-	_arrows.remember_positions()
+	_remember_arrows()
 	var events := simulation.step()
 	_show_movement(player.movement_events, fall_speed)
 	for event: ArenaEvent in events:
@@ -113,11 +114,24 @@ func _show_event(event: ArenaEvent) -> void:
 		ArenaEvent.Type.COLLECTED:
 			_puffs.ring(player.body.feet())
 		ArenaEvent.Type.RETURNED:
-			_arrows.snap(arrow)
+			_previous_tips[arrow.id] = arrow.tip()
 			_puffs.ring(arrow.tip())
 
 
+## Call right before each simulation step; drawing interpolates from these positions.
+func _remember_arrows() -> void:
+	_previous_tips.clear()
+	for arrow: ArenaArrow in simulation.arrows:
+		var held_by_player := arrow.holder == PLAYER_ID
+		_previous_tips.append(simulation.launch_point(player) if held_by_player else arrow.tip())
+
+
 func _process(delta: float) -> void:
+	_arrows.entries.clear()
+	var in_reach := simulation.arrow_in_reach(player)
+	for arrow: ArenaArrow in simulation.arrows:
+		var tip := _previous_tips[arrow.id].lerp(arrow.tip(), Engine.get_physics_interpolation_fraction())
+		_arrows.add(tip, arrow, arrow == in_reach)
 	var body := player.body
 	var feet := _previous_feet.lerp(body.feet(), Engine.get_physics_interpolation_fraction())
 	var armed := simulation.arrow_held_by(PLAYER_ID) != null

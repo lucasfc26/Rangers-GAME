@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 – 2026-12-24
+
+- Online arrow combat: lives, protection after a hit, knockback, elimination, credit for knocking someone off, draws.
+- Modes: last standing, team battle, sudden death. Match length with overtime or most-lives finish.
+- HUD with player cards, clock, elimination feed; results with full statistics.
+- The local shot is predicted and handed to the server when it lands. Protocol 4.
+
 ## 0.3.0 – 2026-12-24
 
 - Private rooms with five-character codes, host role, readiness, validated match settings, character choice.

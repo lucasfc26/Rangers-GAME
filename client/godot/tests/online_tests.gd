@@ -13,6 +13,7 @@ func _ready() -> void:
 		_finish()
 	)
 	await get_tree().process_frame
+	get_tree().root.size = Vector2i(1600, 900)
 	await _test_errors()
 	await _test_room_for_eight()
 	await _test_match_with_latency()
@@ -139,6 +140,8 @@ func _test_match_with_latency() -> void:
 		return absf(seen.x - game.predictor.body.x) < 0.01 and absf(seen.y - game.predictor.body.y) < 0.01
 	)
 
+	await _test_shot(game, friend)
+
 	# Reconnection.
 	var seat: int = Net.me().slot
 	Net.room().drop()
@@ -161,6 +164,41 @@ func _test_match_with_latency() -> void:
 	await _until("the results after everyone else left", func() -> bool: return Net.state().phase == "results")
 	Net.leave()
 	game.queue_free()
+
+
+## The shot flies at once, lands where the server says, and everyone sees it.
+func _test_shot(game: MatchScene, friend: NetworkSession) -> void:
+	_check(game.arrows.is_armed(), "the match starts with an arrow in hand")
+	var target := game.predictor.body.feet() + Vector2(150, -200)
+	_mouse(target, true)
+	await _physics_ticks(25)
+	_check(game.arrows.charge() > 0.2, "the bow charges at once")
+	_mouse(target, false)
+	await _physics_ticks(3)
+	_check(not game.arrows.is_armed(), "the arrow leaves at once")
+	var id := game.arrows.shot_in_flight()
+	_check(id >= 0, "the shot is predicted")
+	var landing := Vector2.INF
+	while game.arrows.shot_in_flight() >= 0:
+		var arrow := game.arrows.arrow(id)
+		if arrow.phase == ArenaArrow.Phase.RESTING and landing == Vector2.INF:
+			landing = arrow.tip()
+		await get_tree().physics_frame
+	var seen: ArenaState.ArrowState = friend.state().arrows[id]
+	_check(landing.distance_to(Vector2(seen.x, seen.y)) < 0.1, "the shot lands where the server says (%s)" % landing)
+
+
+func _mouse(at: Vector2, pressed: bool) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	Input.parse_input_event(motion)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = pressed
+	click.position = at
+	click.global_position = at
+	Input.parse_input_event(click)
 
 
 func _physics_ticks(count: int) -> void:

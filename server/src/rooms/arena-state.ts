@@ -7,11 +7,19 @@ export const PlayerState = schema(
     slot: t.uint8(),
     name: t.string(),
     character: t.string(),
+    /** Team index, used only in team modes. */
+    team: t.uint8(),
     ready: t.boolean(),
     connected: t.boolean(),
     /** Takes part in the current match; false for people watching. */
     inMatch: t.boolean(),
     alive: t.boolean(),
+    lives: t.uint8(),
+    /** Protected after losing a life. */
+    invulnerable: t.boolean(),
+    eliminations: t.uint8(),
+    chargeTicks: t.uint8(),
+    taunting: t.boolean(),
     x: t.float64(),
     y: t.float64(),
     vx: t.float64(),
@@ -30,6 +38,23 @@ export const PlayerState = schema(
 );
 export type PlayerState = SchemaType<typeof PlayerState>;
 
+export const ArrowState = schema(
+  {
+    /** ArrowPhase. */
+    phase: t.uint8(),
+    /** Slots, or -1. */
+    holder: t.int8(),
+    shooter: t.int8(),
+    x: t.float32(),
+    y: t.float32(),
+    vx: t.float32(),
+    vy: t.float32(),
+    angle: t.float32(),
+  },
+  "ArrowState",
+);
+export type ArrowState = SchemaType<typeof ArrowState>;
+
 export const ArenaState = schema(
   {
     protocolVersion: t.uint16(),
@@ -45,7 +70,10 @@ export const ArenaState = schema(
     elapsed: t.uint16(),
     /** MatchResults as JSON, empty until a match ends. */
     results: t.string(),
+    /** Time ran out: everyone is down to one life. */
+    overtime: t.boolean(),
     players: t.map(PlayerState),
+    arrows: t.array(ArrowState),
   },
   "ArenaState",
 );

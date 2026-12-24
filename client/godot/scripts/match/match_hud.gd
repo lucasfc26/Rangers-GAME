@@ -1,19 +1,28 @@
 class_name MatchHud
 extends CanvasLayer
-## Everything drawn over an online match: countdown, clock, latency, notices, menu and results.
+## Everything drawn over an online match: player cards, clock, feed, notices, menu and results.
 
 signal leave_requested
+
+const SECONDS_WARNING := 30
 
 var phase := ""
 
 var _root := Control.new()
+var _plaques: Array[PlayerPlaque] = []
+var _feed := EliminationFeed.new()
 var _center: Label
 var _notice: Label
 var _clock: Label
 var _latency: Label
 var _menu: PanelContainer
-var _results: ResultsPanel
-var _go_time := 0.0
+var _results := ResultsPanel.new()
+var _center_time := 0.0
+var _online := true
+var _duration := 0
+var _max_lives := 1
+## Slot → name, kept so the feed can name players who left.
+var _names: Dictionary[int, String] = {}
 
 
 func _ready() -> void:
@@ -21,17 +30,24 @@ func _ready() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
-	_center = _banner(150, 250, UiKit.GOLD)
-	_notice = _banner(30, 150)
-	_clock = _banner(34, 8)
-	_latency = UiKit.banner("", 16)
-	_latency.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_latency.offset_left = -120
-	_latency.offset_right = -16
-	_latency.offset_top = 10
+	for i: int in 8:
+		var plaque := PlayerPlaque.new()
+		plaque.position = Vector2(10 + i * 176 + (166 if i >= 4 else 0), 8)
+		plaque.hide()
+		_plaques.append(plaque)
+		_root.add_child(plaque)
+	_clock = _banner(38, 6)
+	_center = _banner(130, 250, UiKit.GOLD)
+	_notice = _banner(28, 84)
+	_latency = UiKit.banner("", 15)
+	_latency.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_latency.position = Vector2(1500, 872)
+	_latency.size = Vector2(90, 20)
 	_latency.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_root.add_child(_latency)
-	_results = ResultsPanel.new()
+	_feed.position = Vector2(1180, 74)
+	_feed.custom_minimum_size.x = 408
+	_root.add_child(_feed)
 	_results.hide()
 	_results.leave_requested.connect(leave_requested.emit)
 	_root.add_child(_results)
@@ -45,27 +61,72 @@ func _banner(font_size: int, top: float, color: Color = Color("fff3d0")) -> Labe
 	return label
 
 
-func show_state(state: ArenaState, me: ArenaState.PlayerState, is_host: bool) -> void:
+func start_round(settings: Dictionary) -> void:
+	_duration = int(settings["durationMinutes"]) * 60
+	_max_lives = 1 if settings["mode"] == "sudden_death" else int(settings["lives"])
+	_names.clear()
+
+
+func show_state(
+	state: ArenaState, me: ArenaState.PlayerState, is_host: bool, holders: Dictionary, color_of: Callable
+) -> void:
+	_show_plaques(state, me, holders, color_of)
 	if state.phase == "countdown":
 		_center.text = str(ceili(state.countdown / 60.0))
 	elif state.phase == "playing" and phase == "countdown":
-		_center.text = tr("match.go")
-		_go_time = 0.8
-	elif state.phase == "results" or phase == "":
+		announce(tr("match.go"), 0.8)
+	elif state.phase == "results" and phase != "results":
 		_center.text = ""
-	if state.phase == "playing" and not me.inMatch:
-		_notice.text = tr("match.watching")
-	elif state.phase == "playing" and not me.alive:
-		_notice.text = tr("match.eliminated")
-	else:
-		_notice.text = ""
-	_clock.text = "%d:%02d" % [state.elapsed / 60, state.elapsed % 60]
-	if state.phase == "results" and phase != "results":
 		_results.show_results(JSON.parse_string(state.results))
 		close_menu()
 	_results.visible = state.phase == "results"
 	_results.set_host(is_host)
 	phase = state.phase
+
+	if not _online:
+		_notice.text = tr("match.reconnecting")
+	elif phase == "playing" and not me.inMatch:
+		_notice.text = tr("match.watching")
+	elif phase == "playing" and not me.alive:
+		_notice.text = tr("match.eliminated")
+	else:
+		_notice.text = ""
+
+	var remaining := maxi(_duration - state.elapsed, 0)
+	_clock.text = "%d:%02d" % [remaining / 60, remaining % 60]
+	var urgent: bool = remaining <= SECONDS_WARNING or state.overtime
+	_clock.add_theme_color_override(&"font_color", Color("ff8a7a") if urgent else Color("fff3d0"))
+
+
+func _show_plaques(state: ArenaState, me: ArenaState.PlayerState, holders: Dictionary, color_of: Callable) -> void:
+	var fighters: Array = state.players.values().filter(func(p: ArenaState.PlayerState) -> bool: return p.inMatch)
+	fighters.sort_custom(func(a: ArenaState.PlayerState, b: ArenaState.PlayerState) -> bool: return a.slot < b.slot)
+	for i: int in _plaques.size():
+		_plaques[i].visible = i < fighters.size()
+		if i < fighters.size():
+			var player: ArenaState.PlayerState = fighters[i]
+			_names[int(player.slot)] = player.name
+			_plaques[i].show_player(player, color_of.call(player), _max_lives, holders.has(int(player.slot)), player == me)
+
+
+## Large text in the middle of the screen for a moment.
+func announce(text: String, seconds: float = 2.0) -> void:
+	_center.text = text
+	_center_time = seconds
+
+
+func announce_elimination(event: Dictionary) -> void:
+	var victim: String = _names.get(int(event["player"]), "?")
+	var attacker: String = _names.get(int(event.get("by", -1)), "")
+	var cause: String = event["what"]
+	if cause == "left":
+		_feed.add_line(tr("feed.left") % victim)
+	elif attacker.is_empty() or attacker == victim:
+		_feed.add_line(tr("feed.fell" if cause == "fall" else "feed.alone") % victim)
+	elif cause == "fall":
+		_feed.add_line(tr("feed.knocked_off") % [attacker, victim])
+	else:
+		_feed.add_line(tr("feed.eliminated") % [attacker, victim])
 
 
 func show_latency(rtt_ms: float) -> void:
@@ -74,6 +135,7 @@ func show_latency(rtt_ms: float) -> void:
 
 
 func show_connection(online: bool) -> void:
+	_online = online
 	_notice.text = "" if online else tr("match.reconnecting")
 
 
@@ -111,7 +173,7 @@ func close_menu() -> void:
 
 
 func _process(delta: float) -> void:
-	if _go_time > 0.0:
-		_go_time -= delta
-		if _go_time <= 0.0:
+	if _center_time > 0.0:
+		_center_time -= delta
+		if _center_time <= 0.0:
 			_center.text = ""

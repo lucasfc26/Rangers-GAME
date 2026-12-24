@@ -1,9 +1,12 @@
 /** Runs every independent check at the same time and prints each report whole. */
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { join } from "node:path";
 
 const root = join(import.meta.dirname, "..");
 const checks = ["typecheck", "sync -- --check", "test:server", "test:client", "test:online"];
+
+// Two Godot imports at once corrupt each other, so refresh the cache before the parallel part.
+spawnSync(process.execPath, [join(root, "tools/godot.mjs"), "--prepare"], { stdio: "inherit" });
 
 const results = await Promise.all(
   checks.map(

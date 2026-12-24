@@ -54,6 +54,8 @@ export interface PlatformContact {
   y: number;
   /** Hit the top surface. */
   landed: boolean;
+  /** Which platform was hit. */
+  index: number;
   /** Direction away from a side that was hit; 0 for tops and undersides. */
   awayX: number;
 }
@@ -71,7 +73,7 @@ export function firstPlatformContact(
   y1: number,
 ): PlatformContact | null {
   let best: PlatformContact | null = null;
-  for (const p of platforms) {
+  for (const [index, p] of platforms.entries()) {
     const entry = segmentBoxEntry(x0, y0, x1, y1, p.x, p.y, p.x + p.w, p.y + p.h);
     if (!entry || entry.t < 0 || (best && entry.t >= best.t)) continue;
     // Snap the crossed axis to the surface so contacts are exact.
@@ -81,6 +83,7 @@ export function firstPlatformContact(
         t: entry.t,
         x: fromLeft ? p.x : p.x + p.w,
         y: y0 + (y1 - y0) * entry.t,
+        index,
         landed: false,
         awayX: fromLeft ? -1 : 1,
       };
@@ -90,6 +93,7 @@ export function firstPlatformContact(
         t: entry.t,
         x: x0 + (x1 - x0) * entry.t,
         y: fromAbove ? p.y : p.y + p.h,
+        index,
         landed: fromAbove,
         awayX: 0,
       };

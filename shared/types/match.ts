@@ -13,12 +13,32 @@ export interface MatchSettings {
   maxPlayers: number;
   mode: string;
   map: string;
+  lives: number;
+  /** Protection after losing a life. */
+  invulnerabilityMs: number;
+  friendlyFire: boolean;
   doubleJump: boolean;
   sprint: boolean;
   /** Percent of the normal running speed. */
   speedScale: number;
+  durationMinutes: number;
+  /** What happens when time runs out: everyone drops to one life, or the most lives win. */
+  timeUp: string;
   /** Whether people may join a running match to watch. */
   allowSpectators: boolean;
+}
+
+/** Something visible or audible that happened, for effects, sounds and the elimination feed. */
+export interface MatchEvent {
+  type: string;
+  x: number;
+  y: number;
+  /** Slot of the player it happened to or who did it, or -1. */
+  player?: number;
+  /** Slot of the attacker, or -1. */
+  by?: number;
+  /** What was involved: a weapon, a material or a cause, depending on the type. */
+  what?: string;
 }
 
 /** One row of the results screen, best placement first. */
@@ -26,7 +46,14 @@ export interface PlayerResult {
   slot: number;
   name: string;
   character: string;
+  /** Team index, or -1 when everyone fights alone. */
+  team: number;
   placement: number;
+  lives: number;
+  eliminations: number;
+  deaths: number;
+  arrowsFired: number;
+  arrowsHit: number;
   falls: number;
 }
 

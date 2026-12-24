@@ -48,4 +48,4 @@ The client only sends intentions. The server simulates one input per tick at 60 
 The official Colyseus SDK for Godot 0.18.10 is in `client/godot/addons/colyseus`, Windows libraries only. Two workarounds are in place:
 
 - `Room.connected` is unusable in Godot 4.8 because it collides with `Object.is_connected`; `NetworkSession.is_online` replaces it. The SDK prints two harmless errors about this at start.
-- `reloadable` is off, because two instances starting together corrupted the hot-reload copy of the library.
+- Godot copies the library while importing, so two imports at once break each other. `tools/check-all.mjs` imports once before starting parallel tests.

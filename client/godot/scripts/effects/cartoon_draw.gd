@@ -6,6 +6,11 @@ const INK := Color("241a2e")
 
 
 static func shape(canvas: CanvasItem, points: PackedVector2Array, fill: Color, outline: float = 3.0) -> void:
+	# Squashed poses can fold a shape over itself; its hull still reads right for a frame.
+	if Geometry2D.triangulate_polygon(points).is_empty():
+		points = Geometry2D.convex_hull(points)
+		if points.size() < 4:
+			return
 	canvas.draw_colored_polygon(points, fill)
 	if outline > 0.0:
 		var closed := points.duplicate()
@@ -60,3 +65,22 @@ static func limb(canvas: CanvasItem, from: Vector2, to: Vector2, width: float, f
 		canvas.draw_line(from, to, color, thickness, true)
 		canvas.draw_circle(from, thickness / 2.0, color, true, -1.0, true)
 		canvas.draw_circle(to, thickness / 2.0, color, true, -1.0, true)
+
+
+## A keycap telling the player what to press.
+static func key_prompt(canvas: CanvasItem, center: Vector2, key: String) -> void:
+	shape(canvas, rounded_rect(Rect2(center - Vector2(14, 14), Vector2(28, 28)), 7.0), Color("fff6e4"))
+	canvas.draw_string(
+		ThemeDB.fallback_font, center + Vector2(-14, 7), key, HORIZONTAL_ALIGNMENT_CENTER, 28.0, 20, INK
+	)
+
+
+## A heart whose top centre notch is at about the given point.
+static func heart(canvas: CanvasItem, center: Vector2, size: float, color: Color) -> void:
+	var points := PackedVector2Array()
+	for i: int in 24:
+		var t := TAU * i / 24.0
+		var x := 16.0 * pow(sin(t), 3.0)
+		var y := 13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t)
+		points.append(center + Vector2(x, -y) * size / 32.0)
+	shape(canvas, points, color, 2.5)

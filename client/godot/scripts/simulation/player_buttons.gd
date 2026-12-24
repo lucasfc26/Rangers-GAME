@@ -9,3 +9,6 @@ const CROUCH := 8
 const SPRINT := 16
 const ATTACK := 32
 const INTERACT := 64
+const THROW := 128
+const DISCARD := 256
+const TAUNT := 512

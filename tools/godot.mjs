@@ -1,6 +1,6 @@
 /**
  * Runs Godot on the client project, forwarding all arguments. Looks for the engine in the GODOT
- * environment variable, then .tools/godot, then PATH.
+ * environment variable, then .tools/godot, then PATH. "--prepare" only refreshes the import cache.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
@@ -46,4 +46,4 @@ if (!existsSync(cache) || statSync(cache).mtimeMs < newestScript(project)) {
   const status = run(["--headless", "--import"], ["ignore", "ignore", "inherit"]);
   if (status !== 0) process.exit(status);
 }
-process.exit(run(process.argv.slice(2)));
+if (process.argv[2] !== "--prepare") process.exit(run(process.argv.slice(2)));

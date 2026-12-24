@@ -16,7 +16,7 @@ export const ArenaEventType = {
   fired: 0,
   /** `arrow` struck a platform. */
   struckPlatform: 1,
-  /** `arrow` struck `player`. Damage and lives arrive with Milestone 4. */
+  /** `arrow` struck `player`. Match decides what that costs. */
   struckPlayer: 2,
   /** `player` collected `arrow`. */
   collected: 3,
@@ -31,6 +31,8 @@ export interface ArenaEvent {
   /** -1 when no player is involved. */
   player: number;
   arrow: number;
+  /** Only for struckPlatform. Not part of the client port. */
+  material?: string;
 }
 
 /** Keeps arrows that hit a wall just clear of it while they fall. */
@@ -84,6 +86,17 @@ export class ArenaSimulation {
 
   arrowHeldBy(playerId: number): Arrow | undefined {
     return this.arrows.find((arrow) => arrow.holder === playerId);
+  }
+
+  /** Makes a player let go of their arrow where they are. */
+  dropArrowOf(player: Combatant): void {
+    const arrow = this.arrowHeldBy(player.id);
+    player.chargeTicks = 0;
+    player.pickupBufferTicks = 0;
+    if (!arrow) return;
+    arrow.x = player.body.x;
+    arrow.y = player.body.y - this.#height(player) * this.#arrow.launchHeightFactor;
+    this.#drop(arrow);
   }
 
   /** Advances one tick and returns what happened, in order. */
@@ -255,7 +268,10 @@ export class ArenaSimulation {
         // Walls and undersides can be out of everyone's reach, so the arrow falls off them.
         this.#drop(arrow);
       }
-      if (wasFlying) this.#emit(ArenaEventType.struckPlatform, -1, arrow.id);
+      if (wasFlying) {
+        const { material } = this.map.platforms[contact.index]!;
+        this.#events.push({ type: ArenaEventType.struckPlatform, player: -1, arrow: arrow.id, material });
+      }
       return;
     }
 

@@ -26,10 +26,6 @@ var _visual_offset := Vector2.ZERO
 var _previous_feet := Vector2.ZERO
 
 
-func _init(simulation: MovementSimulation) -> void:
-	_simulation = simulation
-
-
 ## Records this tick's input, applies it if the match is running, and returns its sequence number.
 func predict(buttons: int, aim: float, moving: bool) -> int:
 	var input := PendingInput.new()
@@ -81,9 +77,16 @@ func pending_count() -> int:
 	return _pending.size()
 
 
+## Buttons of the inputs the server has not processed yet, oldest first.
+func pending_buttons() -> PackedInt32Array:
+	var result := PackedInt32Array()
+	for input: PendingInput in _pending:
+		result.append(input.buttons)
+	return result
+
+
 ## Starts over with the rules of a new round. Sequence numbers keep growing, as the server expects.
-func restart(simulation: MovementSimulation) -> LocalPredictor:
+func restart(simulation: MovementSimulation) -> void:
 	_simulation = simulation
 	_pending.clear()
 	_visual_offset = Vector2.ZERO
-	return self

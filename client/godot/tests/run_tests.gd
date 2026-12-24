@@ -43,6 +43,9 @@ func _test_protocol_buttons() -> void:
 		"sprint": PlayerButtons.SPRINT,
 		"attack": PlayerButtons.ATTACK,
 		"interact": PlayerButtons.INTERACT,
+		"throw": PlayerButtons.THROW,
+		"discard": PlayerButtons.DISCARD,
+		"taunt": PlayerButtons.TAUNT,
 	}
 	var buttons: Dictionary = GameData.protocol()["buttons"]
 	_check(buttons.size() == expected.size(), "button count matches the protocol")

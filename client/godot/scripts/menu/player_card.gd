@@ -43,10 +43,10 @@ func show_empty() -> void:
 	add_theme_stylebox_override(&"panel", UiKit.box(Color(UiKit.PARCHMENT_DARK, 0.65), Color(UiKit.WOOD_DARK, 0.5), 16, 3, 10))
 
 
-func show_player(player: ArenaState.PlayerState, is_host: bool, is_me: bool) -> void:
+func show_player(player: ArenaState.PlayerState, color: Color, is_host: bool, is_me: bool) -> void:
 	_occupied = true
 	_knight.show()
-	_knight.tunic = GameData.player_color(player.slot)
+	_knight.tunic = color
 	_knight.modulate = Color.WHITE if player.connected else Color(1, 1, 1, 0.4)
 	_name.text = player.name
 	_name.add_theme_font_size_override(&"font_size", 20)
@@ -60,7 +60,7 @@ func show_player(player: ArenaState.PlayerState, is_host: bool, is_me: bool) -> 
 	else:
 		_status.text = tr("lobby.ready") if player.ready else tr("lobby.not_ready")
 		_set_status_color(UiKit.GREEN.darkened(0.2) if player.ready else Color(UiKit.INK, 0.7))
-	var border := GameData.player_color(player.slot) if is_me else UiKit.WOOD_DARK
+	var border := color if is_me else UiKit.WOOD_DARK
 	add_theme_stylebox_override(&"panel", UiKit.box(UiKit.PARCHMENT, border, 16, 5 if is_me else 3, 10))
 
 

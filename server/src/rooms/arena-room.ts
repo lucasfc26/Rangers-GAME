@@ -12,12 +12,12 @@ import {
   ServerMessage,
 } from "@arrow-chaos/shared";
 import { type Client, matchMaker, Room } from "@colyseus/core";
-import type { Combatant } from "../entities/combatant.ts";
 import { MAPS } from "../maps/map-registry.ts";
 import { InputQueue } from "../networking/input-queue.ts";
 import { Match } from "../simulation/match.ts";
 import { ArenaState, PlayerState } from "./arena-state.ts";
 import { parseProfile } from "./player-profile.ts";
+import { publishArrows, publishFighter } from "./publish.ts";
 import { createRoomCode } from "./room-code.ts";
 
 interface Member {
@@ -56,6 +56,7 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     this.state.countdown = 0;
     this.state.elapsed = 0;
     this.state.results = "";
+    this.state.overtime = false;
     this.#setPhase("lobby");
     this.#applySettings((options as { settings?: unknown } | null)?.settings);
 
@@ -67,6 +68,10 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     this.onMessage(ClientMessage.ready, (client, payload: unknown) => {
       const member = this.#members.get(client.sessionId);
       if (member && this.state.phase === "lobby") member.state.ready = payload === true;
+    });
+    this.onMessage(ClientMessage.team, (client, payload: unknown) => {
+      const member = this.#members.get(client.sessionId);
+      if (member && this.state.phase === "lobby" && (payload === 0 || payload === 1)) member.state.team = payload;
     });
     this.onMessage(ClientMessage.settings, (client, payload: unknown) => {
       if (this.#isHost(client) && this.state.phase === "lobby") this.#applySettings(payload);
@@ -88,6 +93,8 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     state.slot = slot;
     state.name = profile.name;
     state.character = profile.character;
+    const teamSizes = [0, 1].map((team) => [...this.#members.values()].filter((m) => m.state.team === team).length);
+    state.team = teamSizes[1]! < teamSizes[0]! ? 1 : 0;
     state.ready = false;
     state.connected = true;
     state.inMatch = false;
@@ -157,6 +164,10 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     member.state.character = profile.character;
   }
 
+  #hasTeams(): boolean {
+    return this.#settings.mode === "team_battle";
+  }
+
   /** Why the match cannot start yet, or null. */
   #startProblem(): string | null {
     const connected = [...this.#members].filter(([, m]) => m.state.connected);
@@ -165,6 +176,7 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     if (this.state.phase === "lobby" && connected.some(([id, m]) => id !== this.state.hostId && !m.state.ready)) {
       return "not_ready";
     }
+    if (this.#hasTeams() && new Set(connected.map(([, m]) => m.state.team)).size < 2) return "needs_teams";
     return null;
   }
 
@@ -190,11 +202,17 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     this.#match = new Match(
       MAPS.get(this.#settings.map)!,
       this.#settings,
-      entrants.map(({ state }) => ({ slot: state.slot, name: state.name, character: state.character })),
+      entrants.map(({ state: { slot, name, character, team } }) => ({
+        slot,
+        name,
+        character,
+        team: this.#hasTeams() ? team : -1,
+      })),
     );
-    for (const { state } of entrants) publishCombatant(this.#match.combatant(state.slot)!, state);
+    this.#publish(this.#match);
     this.state.results = "";
     this.state.elapsed = 0;
+    this.state.overtime = false;
     this.state.countdown = this.countdownTicks;
     this.#setPhase("countdown");
     if (!this.#settings.allowSpectators) void this.lock();
@@ -202,6 +220,7 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
 
   #returnToLobby(): void {
     this.#match = null;
+    this.state.arrows.clear();
     for (const { state } of this.#members.values()) {
       state.inMatch = false;
       state.alive = false;
@@ -215,7 +234,7 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     for (const { state, inputs } of this.#members.values()) {
       const input = inputs.next();
       state.lastInputSeq = input.seq;
-      const combatant = this.#match?.combatant(state.slot);
+      const combatant = this.#match?.fighter(state.slot)?.combatant;
       if (combatant) combatant.input = { buttons: input.buttons, aim: input.aim };
     }
     if (this.state.phase === "countdown") {
@@ -230,12 +249,9 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
   }
 
   #stepMatch(match: Match): void {
-    match.step();
-    for (const { state } of this.#members.values()) {
-      const combatant = match.combatant(state.slot);
-      if (combatant && state.inMatch) publishCombatant(combatant, state);
-    }
-    this.state.elapsed = match.elapsedSeconds;
+    const events = match.step();
+    if (events.length > 0) this.broadcast(ServerMessage.events, { tick: this.state.tick, events });
+    this.#publish(match);
     if (match.results) {
       this.state.results = JSON.stringify(match.results);
       this.#resultsTicks = 0;
@@ -244,25 +260,20 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     }
   }
 
+  #publish(match: Match): void {
+    for (const { state } of this.#members.values()) {
+      const fighter = match.fighter(state.slot);
+      if (fighter && state.inMatch) publishFighter(fighter, state);
+    }
+    publishArrows(match, this.state);
+    this.state.elapsed = match.elapsedSeconds;
+    this.state.overtime = match.overtime;
+  }
+
   #freeSlot(): number {
     const taken = new Set([...this.#members.values()].map((m) => m.state.slot));
     let slot = 0;
     while (taken.has(slot)) slot += 1;
     return slot;
   }
-}
-
-function publishCombatant({ body }: Combatant, state: PlayerState): void {
-  state.alive = body.alive;
-  state.x = body.x;
-  state.y = body.y;
-  state.vx = body.vx;
-  state.vy = body.vy;
-  state.aim = body.aim;
-  state.grounded = body.grounded;
-  state.crouching = body.crouching;
-  state.jumpsUsed = body.jumpsUsed;
-  state.coyoteTicks = body.coyoteTicks;
-  state.jumpBufferTicks = body.jumpBufferTicks;
-  state.buttons = body.previousButtons;
 }

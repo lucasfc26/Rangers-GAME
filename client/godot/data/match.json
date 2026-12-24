@@ -7,13 +7,25 @@
   "countdownTicks": 180,
   "resultsSeconds": 60,
   "reconnectionSeconds": 30,
+  "teamColors": ["#3f7fe0", "#e0483f"],
+  "combat": {
+    "arrowKnockback": 300,
+    "knockbackLift": 0.75,
+    "creditTicks": 300,
+    "overtimeSeconds": 90
+  },
   "settings": [
     { "key": "maxPlayers", "group": "general", "type": "int", "min": 2, "max": 8, "step": 1, "default": 8 },
-    { "key": "mode", "group": "general", "type": "enum", "options": ["last_standing"], "default": "last_standing" },
+    { "key": "mode", "group": "general", "type": "enum", "options": ["last_standing", "team_battle", "sudden_death"], "default": "last_standing" },
     { "key": "map", "group": "general", "type": "enum", "options": ["proving_grounds"], "default": "proving_grounds" },
+    { "key": "lives", "group": "combat", "type": "int", "min": 1, "max": 20, "step": 1, "default": 5 },
+    { "key": "invulnerabilityMs", "group": "combat", "type": "int", "min": 0, "max": 2000, "step": 100, "default": 600 },
+    { "key": "friendlyFire", "group": "combat", "type": "bool", "default": false },
     { "key": "doubleJump", "group": "movement", "type": "bool", "default": true },
     { "key": "sprint", "group": "movement", "type": "bool", "default": false },
     { "key": "speedScale", "group": "movement", "type": "int", "min": 80, "max": 130, "step": 10, "default": 100 },
+    { "key": "durationMinutes", "group": "match", "type": "int", "min": 1, "max": 10, "step": 1, "default": 5 },
+    { "key": "timeUp", "group": "match", "type": "enum", "options": ["sudden_death", "most_lives"], "default": "sudden_death" },
     { "key": "allowSpectators", "group": "match", "type": "bool", "default": true }
   ]
 }

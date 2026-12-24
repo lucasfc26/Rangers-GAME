@@ -8,6 +8,8 @@ signal join_failed(reason: String)
 signal left(reason: String)
 signal state_changed
 signal notice(reason: String)
+## Things that happened during one server tick, for effects. See MatchEvent in shared/types.
+signal events_received(tick: int, events: Array)
 signal connection_dropped
 signal connection_restored
 
@@ -93,6 +95,10 @@ func send_profile(profile: Dictionary) -> void:
 
 func send_ready(ready_to_play: bool) -> void:
 	_send("ready", ready_to_play)
+
+
+func send_team(team: int) -> void:
+	_send("team", team)
 
 
 func send_settings(patch: Dictionary) -> void:
@@ -195,6 +201,8 @@ func _on_message(type: Variant, data: Variant, source: Colyseus.Room) -> void:
 		rtt_ms = sample if rtt_ms == 0.0 else lerpf(rtt_ms, sample, 0.3)
 	elif type == _protocol["serverMessages"]["notice"]:
 		notice.emit("notice.%s" % data)
+	elif type == _protocol["serverMessages"]["events"]:
+		events_received.emit(int(data["tick"]), data["events"])
 
 
 func _on_error(_code: int, message: String, source: Colyseus.Room) -> void:

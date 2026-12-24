@@ -11,10 +11,16 @@ class PlayerState:
 			Field.new("slot", UINT8),
 			Field.new("name", STRING),
 			Field.new("character", STRING),
+			Field.new("team", UINT8),
 			Field.new("ready", BOOLEAN),
 			Field.new("connected", BOOLEAN),
 			Field.new("inMatch", BOOLEAN),
 			Field.new("alive", BOOLEAN),
+			Field.new("lives", UINT8),
+			Field.new("invulnerable", BOOLEAN),
+			Field.new("eliminations", UINT8),
+			Field.new("chargeTicks", UINT8),
+			Field.new("taunting", BOOLEAN),
 			Field.new("x", FLOAT64),
 			Field.new("y", FLOAT64),
 			Field.new("vx", FLOAT64),
@@ -45,6 +51,32 @@ class PlayerState:
 		body.alive = self.alive
 
 
+class ArrowState:
+	extends Colyseus.Schema
+
+	static func definition() -> Array:
+		return [
+			Field.new("phase", UINT8),
+			Field.new("holder", INT8),
+			Field.new("shooter", INT8),
+			Field.new("x", FLOAT32),
+			Field.new("y", FLOAT32),
+			Field.new("vx", FLOAT32),
+			Field.new("vy", FLOAT32),
+			Field.new("angle", FLOAT32),
+		]
+
+	func write_to(arrow: ArenaArrow) -> void:
+		arrow.phase = int(self.phase) as ArenaArrow.Phase
+		arrow.holder = self.holder
+		arrow.shooter = self.shooter
+		arrow.x = self.x
+		arrow.y = self.y
+		arrow.vx = self.vx
+		arrow.vy = self.vy
+		arrow.angle = self.angle
+
+
 static func definition() -> Array:
 	return [
 		Field.new("protocolVersion", UINT16),
@@ -55,5 +87,7 @@ static func definition() -> Array:
 		Field.new("countdown", UINT16),
 		Field.new("elapsed", UINT16),
 		Field.new("results", STRING),
+		Field.new("overtime", BOOLEAN),
 		Field.new("players", MAP, PlayerState),
+		Field.new("arrows", ARRAY, ArrowState),
 	]

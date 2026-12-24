@@ -115,7 +115,7 @@ func step() -> Array[ArenaEvent]:
 		_step_player(player)
 	_resolve_pickups()
 	for arrow: ArenaArrow in arrows:
-		_step_arrow(arrow)
+		step_arrow(arrow)
 	return _events
 
 
@@ -151,7 +151,7 @@ func _step_player(player: Combatant) -> void:
 	elif player.input_buttons & PlayerButtons.ATTACK:
 		player.charge_ticks = mini(player.charge_ticks + 1, _arrow.max_charge_ticks)
 	elif player.charge_ticks > 0:
-		_fire(player, arrow)
+		fire(player, arrow)
 		player.charge_ticks = 0
 
 
@@ -176,7 +176,7 @@ func _hold(arrow: ArenaArrow, player: Combatant) -> void:
 	arrow.phase_ticks = 0
 
 
-func _fire(player: Combatant, arrow: ArenaArrow) -> void:
+func fire(player: Combatant, arrow: ArenaArrow) -> void:
 	var speed := _arrow.launch_speed(player.charge_ticks)
 	arrow.phase = ArenaArrow.Phase.FLYING
 	arrow.holder = -1
@@ -237,7 +237,7 @@ func _distance_squared(player: Combatant, arrow: ArenaArrow) -> float:
 	return dx * dx + dy * dy
 
 
-func _step_arrow(arrow: ArenaArrow) -> void:
+func step_arrow(arrow: ArenaArrow) -> void:
 	arrow.phase_ticks += 1
 	if arrow.phase == ArenaArrow.Phase.FLYING or arrow.phase == ArenaArrow.Phase.DROPPED:
 		_move_arrow(arrow)

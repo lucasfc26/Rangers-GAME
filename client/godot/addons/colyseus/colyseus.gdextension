@@ -1,8 +1,6 @@
 [configuration]
 entry_symbol = "colyseus_sdk_init"
 compatibility_minimum = "4.1"
-; Local change: hot reload copies the library on start, which breaks when two instances start together.
-reloadable = false
 
 [libraries]
 ; macOS (arm64 only)

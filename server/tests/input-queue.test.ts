@@ -8,7 +8,7 @@ test("malformed frames are rejected", () => {
   for (const bad of [
     null, 7, "jump", [], {},
     { ...good, seq: 0 }, { ...good, seq: 1.5 }, { ...good, seq: "1" },
-    { ...good, buttons: 128 }, { ...good, buttons: -1 }, { ...good, buttons: 1.5 },
+    { ...good, buttons: 1024 }, { ...good, buttons: -1 }, { ...good, buttons: 1.5 },
     { ...good, aim: Number.NaN }, { ...good, aim: Infinity }, { ...good, aim: 10 },
   ]) {
     assert.equal(parseInputFrame(bad), null, JSON.stringify(bad));

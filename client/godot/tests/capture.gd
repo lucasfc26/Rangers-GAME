@@ -56,6 +56,10 @@ func _play(_game: Node) -> void:
 	Input.action_press(&"move_right")
 	await _shoot("06_match", 1.2)
 	Input.action_release(&"move_right")
+	await _shoot("07_fight", 6.0)
+	_attack(true)
+	await _shoot("08_aim", 0.9)
+	_attack(false)
 	for friend: NetworkSession in _friends:
 		friend.leave()
 	await _until(func() -> bool: return Net.state().phase == "results")
@@ -69,7 +73,20 @@ func _physics_process(_delta: float) -> void:
 			var buttons := (1 if (_seq / 40 + i) % 3 == 0 else 2) if (_seq / 40 + i) % 2 == 0 else 0
 			if (_seq + i * 13) % 50 < 12:
 				buttons |= 4
+			if (_seq + i * 37) % 160 < 60:
+				buttons |= PlayerButtons.ATTACK
+			if _seq % 20 == i:
+				buttons |= PlayerButtons.INTERACT
 			_friends[i].send_input(_seq, buttons, sin(_seq * 0.02 + i) * 3.0)
+
+
+func _attack(pressed: bool) -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = pressed
+	click.position = Vector2(700, 300)
+	click.global_position = click.position
+	Input.parse_input_event(click)
 
 
 func _show(path: String) -> Node:

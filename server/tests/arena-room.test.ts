@@ -169,3 +169,41 @@ test("late arrivals watch, unless the host closed the match", async () => {
     await leaveAll(host, guest);
   }
 });
+
+test("a shot is synchronized: the arrow leaves the hand, hits, and everyone sees the life lost", async () => {
+  const host = await create({ lives: 3 });
+  const guest = await join(host.roomId);
+  const seen: string[] = [];
+  guest.onMessage("events", ({ events }: { events: { type: string }[] }) => seen.push(...events.map((e) => e.type)));
+  await startMatch(host, guest);
+  const held = () => [...guest.state.arrows].filter((a) => a.holder >= 0).map((a) => a.holder).sort();
+  await until("both arrows", () => held().length === 2);
+  assert.deepEqual(held(), [0, 1]);
+  // Straight up: the arrow comes back down on the shooter.
+  let seq = me(host).lastInputSeq;
+  const aim = -Math.PI / 2;
+  for (let i = 0; i < 6; i++) host.send("input", { seq: ++seq, buttons: Button.attack, aim });
+  await until("the drawn bow", () => guest.state.players.get(host.sessionId)!.chargeTicks > 0);
+  host.send("input", { seq: ++seq, buttons: 0, aim });
+  await until("the flying arrow", () => held().length === 1);
+  await until("the life lost", () => guest.state.players.get(host.sessionId)!.lives === 2);
+  await until("the events", () => seen.includes("hit"));
+  assert.ok(seen.indexOf("shot") < seen.indexOf("hit"));
+  await leaveAll(host, guest);
+});
+
+test("team battles need players on both teams", async () => {
+  const host = await create({ mode: "team_battle" });
+  const guest = await join(host.roomId);
+  assert.notEqual(me(host).team, me(guest).team, "new players balance the teams");
+  const notices: string[] = [];
+  host.onMessage("notice", (reason: string) => notices.push(reason));
+  guest.send("team", me(host).team);
+  guest.send("ready", true);
+  await until("the team change", () => host.state.players.get(guest.sessionId)?.team === me(host).team);
+  await until("readiness", () => host.state.players.get(guest.sessionId)?.ready === true);
+  host.send("start");
+  await until("the refusal", () => notices.length === 1);
+  assert.deepEqual(notices, ["needs_teams"]);
+  await leaveAll(host, guest);
+});

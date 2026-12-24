@@ -7,6 +7,7 @@ var _rules: RulesPanel
 var _code: Label
 var _copy: Button
 var _main_action: Button
+var _team_action: Button
 var _status: Label
 var _shown_settings := ""
 var _shown_editable := false
@@ -65,6 +66,8 @@ func _build_seats() -> Control:
 
 	var actions := HBoxContainer.new()
 	actions.add_child(UiKit.tint(UiKit.button(tr("lobby.leave"), _leave), UiKit.RED))
+	_team_action = UiKit.button(tr("lobby.change_team"), func() -> void: Net.send_team(1 - int(Net.me().team)))
+	actions.add_child(_team_action)
 	_main_action = UiKit.tint(UiKit.button("", _act), UiKit.GREEN)
 	_main_action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_main_action.add_theme_font_size_override(&"font_size", 30)
@@ -106,10 +109,14 @@ func _refresh() -> void:
 	for id: String in state.players:
 		by_slot[state.players[id].slot] = id
 	var limit := int(Net.settings()["maxPlayers"])
+	var teams: bool = Net.settings()["mode"] == "team_battle"
+	_team_action.visible = teams
 	for slot: int in _cards.size():
 		if by_slot.has(slot):
 			var id: String = by_slot[slot]
-			_cards[slot].show_player(state.players[id], id == state.hostId, id == Net.session_id())
+			var player: ArenaState.PlayerState = state.players[id]
+			var color := GameData.team_color(player.team) if teams else GameData.player_color(slot)
+			_cards[slot].show_player(player, color, id == state.hostId, id == Net.session_id())
 		else:
 			_cards[slot].show_empty()
 		_cards[slot].visible = slot < limit or by_slot.has(slot)
