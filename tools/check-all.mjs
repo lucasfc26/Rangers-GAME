@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { join } from "node:path";
 
 const root = join(import.meta.dirname, "..");
-const checks = ["typecheck", "sync -- --check", "test:server", "test:client"];
+const checks = ["typecheck", "sync -- --check", "test:server", "test:client", "test:online"];
 
 const results = await Promise.all(
   checks.map(

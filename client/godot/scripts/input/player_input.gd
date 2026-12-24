@@ -25,6 +25,7 @@ static func register_actions() -> void:
 	_bind(&"aim_up", [_axis(JOY_AXIS_RIGHT_Y, -1.0)])
 	_bind(&"aim_down", [_axis(JOY_AXIS_RIGHT_Y, 1.0)])
 	_bind(&"toggle_fullscreen", [_key(KEY_F11)])
+	_bind(&"pause", [_key(KEY_ESCAPE), _pad(JOY_BUTTON_START)])
 
 
 ## Feed this from _unhandled_input, so clicks on the interface never draw the bow.

@@ -1,16 +1,21 @@
-extends SceneTree
+extends Node
 ## Headless client tests: npm run test:client. Exits non-zero when anything fails.
 
 const TOLERANCE := 1e-6
+const TIME_LIMIT := 120.0
 
 var _failures: Array[String] = []
 var _checks := 0
 
 
-func _initialize() -> void:
+func _ready() -> void:
+	get_tree().create_timer(TIME_LIMIT).timeout.connect(func() -> void:
+		printerr("FAIL the tests did not finish; a script error above usually explains why")
+		get_tree().quit(1)
+	)
 	# Headless windows become 64x64 on the first frame, which would distort mouse positions.
-	await process_frame
-	root.size = Vector2i(1600, 900)
+	await get_tree().process_frame
+	get_tree().root.size = Vector2i(1600, 900)
 	_test_protocol_buttons()
 	_test_movement_matches_server()
 	_test_combat_matches_server()
@@ -19,7 +24,7 @@ func _initialize() -> void:
 	for failure: String in _failures:
 		printerr("FAIL ", failure)
 	print("%d checks, %d failures" % [_checks, _failures.size()])
-	quit(0 if _failures.is_empty() and _checks > 0 else 1)
+	get_tree().quit(0 if _failures.is_empty() and _checks > 0 else 1)
 
 
 func _check(condition: bool, message: String) -> bool:
@@ -55,7 +60,9 @@ func _test_movement_matches_server() -> void:
 
 
 func _replay(trace: Dictionary, map: ArenaMap, config: MovementConfig) -> void:
-	var rules := MovementRules.create(trace["rules"]["doubleJump"], trace["rules"]["sprint"])
+	var rules := MovementRules.create(
+		trace["rules"]["doubleJump"], trace["rules"]["sprint"], trace["rules"]["speedScale"]
+	)
 	var simulation := MovementSimulation.new(map, config, rules)
 	var body := PlayerBody.at(map.spawns[int(trace["spawn"])])
 	var samples: Array = trace["samples"]
@@ -180,7 +187,7 @@ func _test_preview_matches_flight() -> void:
 func _test_practice_scene() -> bool:
 	var scene: PackedScene = load("res://scenes/prototype/practice_arena.tscn")
 	var game: PracticeArena = scene.instantiate()
-	root.add_child(game)
+	add_child(game)
 	await _ticks(5)
 	await _test_scene_movement(game)
 	if not await _test_scene_combat(game):
@@ -195,7 +202,7 @@ func _test_practice_scene() -> bool:
 	await _ticks(90)
 	_check(game.player.body.alive and game.player.body.grounded, "the player respawns")
 	game.queue_free()
-	await process_frame
+	await get_tree().process_frame
 	return true
 
 
@@ -293,4 +300,4 @@ func _count_jumps(game: PracticeArena) -> int:
 
 func _ticks(count: int) -> void:
 	for i: int in count:
-		await physics_frame
+		await get_tree().physics_frame

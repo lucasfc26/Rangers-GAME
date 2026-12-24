@@ -24,14 +24,15 @@ export interface MovementTrace {
 export function buildMovementTraces(): { mapId: string; traces: MovementTrace[] } {
   const map = MAPS.get(DEFAULT_MAP_ID)!;
   const { left, right, jump, crouch, sprint } = Button;
-  const both: MovementRules = { doubleJump: true, sprint: true };
-  const none: MovementRules = { doubleJump: false, sprint: false };
+  const both: MovementRules = { doubleJump: true, sprint: true, speedScale: 1 };
+  const none: MovementRules = { doubleJump: false, sprint: false, speedScale: 1 };
   const traces = [
     record(map, "run and stop", 0, none, [[right, 25], [0, 20], [left, 10], [0, 20]]),
     record(map, "wall and single jump", 0, none, [[right, 40], [right | jump, 5], [right, 60], [0, 30]]),
     record(map, "double jump", 3, both, [[0, 5], [jump, 5], [0, 25], [jump, 5], [0, 90]]),
     record(map, "double jump disabled", 3, none, [[0, 5], [jump, 5], [0, 25], [jump, 5], [0, 90]]),
     record(map, "drop through", 4, both, [[0, 5], [crouch, 5], [crouch | jump, 3], [0, 90]]),
+    record(map, "fast", 0, { ...both, speedScale: 1.3 }, [[right, 30], [right | jump, 20], [left | sprint, 40]]),
     record(map, "fall out", 3, both, [[left | sprint, 200]]),
   ];
 
@@ -47,7 +48,7 @@ export function buildMovementTraces(): { mapId: string; traces: MovementTrace[] 
       inputs.push([buttons, length]);
       ticks += length;
     }
-    traces.push(record(map, `fuzz ${i}`, i % 8, { doubleJump: i % 2 === 0, sprint: i % 3 === 0 }, inputs));
+    traces.push(record(map, `fuzz ${i}`, i % 8, { doubleJump: i % 2 === 0, sprint: i % 3 === 0, speedScale: 1 }, inputs));
   }
   return { mapId: map.id, traces };
 }

@@ -15,6 +15,7 @@ const shared = (path: string): string => readFileSync(join(root, "shared", path)
 
 const outputs = new Map<string, string>([
   ["data/arrow.json", shared("configurations/arrow.json")],
+  ["data/match.json", shared("configurations/match.json")],
   ["data/movement.json", shared("configurations/movement.json")],
   ["data/protocol.json", shared("protocols/protocol.json")],
   ["tests/fixtures/movement_traces.json", `${JSON.stringify(buildMovementTraces())}\n`],

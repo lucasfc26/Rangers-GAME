@@ -57,7 +57,7 @@ func step(body: PlayerBody, buttons: int, aim: float) -> int:
 		direction += 1.0
 	if buttons & PlayerButtons.LEFT:
 		direction -= 1.0
-	var speed := _config.horizontal_speed
+	var speed := _config.horizontal_speed * _rules.speed_scale
 	if body.crouching:
 		speed *= _config.crouch_speed_multiplier
 	elif _rules.sprint and (buttons & PlayerButtons.SPRINT) != 0:

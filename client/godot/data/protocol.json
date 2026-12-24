@@ -1,8 +1,17 @@
 {
-  "version": 2,
+  "version": 3,
   "rooms": { "arena": "arena" },
-  "messages": { "input": "input" },
+  "messages": {
+    "input": "input",
+    "profile": "profile",
+    "ready": "ready",
+    "settings": "settings",
+    "start": "start",
+    "lobby": "lobby",
+    "ping": "ping"
+  },
+  "serverMessages": { "pong": "pong", "notice": "notice" },
   "buttons": { "left": 1, "right": 2, "jump": 4, "crouch": 8, "sprint": 16, "attack": 32, "interact": 64 },
   "limits": { "minPlayers": 2, "maxPlayers": 8, "maxQueuedInputs": 8, "maxMessagesPerSecond": 180 },
-  "patchRateHz": 20
+  "patchRateHz": 30
 }

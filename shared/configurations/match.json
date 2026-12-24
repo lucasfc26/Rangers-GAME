@@ -1,0 +1,19 @@
+{
+  "characters": ["knight", "archer", "barbarian", "goblin", "mage", "skeleton", "dwarf", "rogue"],
+  "playerColors": ["#3f7fe0", "#e0483f", "#46b45a", "#f0b429", "#9a5be0", "#2fb8b0", "#ef7fb5", "#a8703f"],
+  "nameMaxLength": 16,
+  "codeLength": 5,
+  "codeAlphabet": "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
+  "countdownTicks": 180,
+  "resultsSeconds": 60,
+  "reconnectionSeconds": 30,
+  "settings": [
+    { "key": "maxPlayers", "group": "general", "type": "int", "min": 2, "max": 8, "step": 1, "default": 8 },
+    { "key": "mode", "group": "general", "type": "enum", "options": ["last_standing"], "default": "last_standing" },
+    { "key": "map", "group": "general", "type": "enum", "options": ["proving_grounds"], "default": "proving_grounds" },
+    { "key": "doubleJump", "group": "movement", "type": "bool", "default": true },
+    { "key": "sprint", "group": "movement", "type": "bool", "default": false },
+    { "key": "speedScale", "group": "movement", "type": "int", "min": 80, "max": 130, "step": 10, "default": 100 },
+    { "key": "allowSpectators", "group": "match", "type": "bool", "default": true }
+  ]
+}

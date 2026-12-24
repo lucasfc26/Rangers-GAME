@@ -4,10 +4,15 @@ config_version=5
 
 config/name="ARROW CHAOS"
 config/version="0.2.0"
-run/main_scene="res://scenes/prototype/practice_arena.tscn"
+run/main_scene="res://scenes/menu/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 boot_splash/bg_color=Color(0.11, 0.13, 0.25, 1)
 boot_splash/show_image=false
+
+[autoload]
+
+Settings="*res://scripts/app/app_settings.gd"
+Net="*res://scripts/network/network_session.gd"
 
 [debug]
 

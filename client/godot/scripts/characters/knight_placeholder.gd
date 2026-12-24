@@ -5,7 +5,6 @@ extends Node2D
 
 const STEEL := Color("b9c6dc")
 const STEEL_DARK := Color("7d8cab")
-const TUNIC := Color("3f7fe0")
 const CAPE := Color("d8433f")
 const SKIN := Color("ffd2a6")
 const GOLD := Color("f6c445")
@@ -16,6 +15,9 @@ const LANDING_TIME := 0.18
 const FLIP_TIME := 0.34
 const RECOIL_TIME := 0.16
 const HURT_TIME := 0.25
+
+## Player color, worn on the tunic.
+var tunic := Color("3f7fe0")
 
 var _velocity := Vector2.ZERO
 var _aim := 0.0
@@ -120,7 +122,7 @@ func _draw() -> void:
 	_draw_leg(hip + Vector2(-6.0, 0.0), -swing, cos(_stride) * run)
 	_draw_leg(hip + Vector2(6.0, 0.0), swing, -cos(_stride) * run)
 
-	CartoonDraw.shape(self, CartoonDraw.rounded_rect(Rect2(chest + Vector2(-13.0, -9.0), Vector2(26.0, 22.0)), 9.0), TUNIC)
+	CartoonDraw.shape(self, CartoonDraw.rounded_rect(Rect2(chest + Vector2(-13.0, -9.0), Vector2(26.0, 22.0)), 9.0), tunic)
 	draw_line(chest + Vector2(-11.0, 6.0), chest + Vector2(11.0, 6.0), LEATHER, 5.0)
 	draw_circle(chest + Vector2(1.0, 6.0), 3.6, GOLD, true, -1.0, true)
 

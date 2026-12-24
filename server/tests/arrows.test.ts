@@ -12,7 +12,7 @@ const UP = -Math.PI / 2;
 
 function arena(platforms: Platform[] = [FLOOR], spawns: SpawnPoint[] = [{ x: 200, y: 800 }, { x: 2800, y: 800 }]) {
   const map: MapDefinition = { id: "t", name: "t", width: 3000, height: 900, eliminationY: 880, platforms, spawns };
-  return new ArenaSimulation(map, MOVEMENT, ARROW, { doubleJump: true, sprint: false });
+  return new ArenaSimulation(map, MOVEMENT, ARROW, { doubleJump: true, sprint: false, speedScale: 1 });
 }
 
 function armed(simulation: ArenaSimulation, id: number, x: number, y = 800): [Combatant, Arrow] {

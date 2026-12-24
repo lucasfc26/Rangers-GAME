@@ -5,8 +5,8 @@ import { createPlayerBody, type PlayerBody } from "../src/entities/player-body.t
 import { MovementEvent, stepMovement } from "../src/simulation/movement.ts";
 
 const FLOOR: Platform = { id: "floor", x: 0, y: 600, w: 2000, h: 40, kind: "solid", material: "stone" };
-const SINGLE: MovementRules = { doubleJump: false, sprint: false };
-const DOUBLE: MovementRules = { doubleJump: true, sprint: false };
+const SINGLE: MovementRules = { doubleJump: false, sprint: false, speedScale: 1 };
+const DOUBLE: MovementRules = { doubleJump: true, sprint: false, speedScale: 1 };
 
 function arena(...platforms: Platform[]): MapDefinition {
   return { id: "t", name: "t", width: 2000, height: 900, eliminationY: 880, platforms, spawns: [] };
@@ -67,7 +67,7 @@ describe("running", () => {
     const off = createPlayerBody({ x: 500, y: 600 });
     const on = createPlayerBody({ x: 500, y: 600 });
     run(off, arena(FLOOR), SINGLE, 40, Button.right | Button.sprint);
-    run(on, arena(FLOOR), { doubleJump: false, sprint: true }, 40, Button.right | Button.sprint);
+    run(on, arena(FLOOR), { doubleJump: false, sprint: true, speedScale: 1 }, 40, Button.right | Button.sprint);
     assert.equal(off.vx, 240);
     assert.equal(on.vx, 240 * MOVEMENT.sprintSpeedMultiplier);
   });

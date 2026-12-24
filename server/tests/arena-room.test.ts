@@ -1,105 +1,171 @@
 import assert from "node:assert/strict";
-import { after, before, test } from "node:test";
-import { Button, MOVEMENT, RoomName } from "@arrow-chaos/shared";
-import { Client, type Room } from "@colyseus/sdk";
-import { createGameServer } from "../src/app.ts";
-import type { ArenaState } from "../src/rooms/arena-state.ts";
+import { test } from "node:test";
+import { Button, MATCH, type MatchResults, type MatchSettings, MOVEMENT } from "@arrow-chaos/shared";
+import { me, type Session, startMatch, until, useServer } from "./room-harness.ts";
 
-// Real server, real WebSocket clients. A separate port keeps a running dev server undisturbed.
-const PORT = 26567;
-const server = createGameServer();
-type Session = Room<any, ArenaState>;
+const { client, create, join } = useServer(26567);
+const settingsOf = (room: Session): MatchSettings => JSON.parse(room.state.settings);
+const leaveAll = (...rooms: Session[]) => Promise.all(rooms.map((room) => room.leave()));
 
-before(() => server.listen(PORT));
-after(() => server.gracefullyShutdown(false));
-
-const connect = (): Client => new Client(`ws://localhost:${PORT}`);
-
-async function until(what: string, condition: () => boolean, timeoutMs = 3000): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
-  while (!condition()) {
-    if (Date.now() > deadline) throw new Error(`timed out waiting for ${what}`);
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
+/** Runs right for a while at the real input rate; from the first spawns that ends in a pit. */
+function hold(room: Session, buttons: number): () => void {
+  let seq = me(room).lastInputSeq;
+  const timer = setInterval(() => room.send("input", { seq: ++seq, buttons, aim: 0 }), 1000 / 60);
+  return () => clearInterval(timer);
 }
 
-const me = (room: Session) => room.state.players.get(room.sessionId)!;
-
-async function createRoom(options = {}): Promise<Session> {
-  const room: Session = await connect().create(RoomName.arena, options);
-  await until("own player", () => room.state?.players?.has(room.sessionId));
-  return room;
-}
-
-test("eight clients share a room, get distinct spawns, and a ninth is refused", async () => {
-  const host = await createRoom();
-  const guests: Session[] = await Promise.all(
-    Array.from({ length: 7 }, () => connect().joinById(host.roomId)),
-  );
+test("friends join with a short code, up to the player limit", async () => {
+  const host = await create();
+  assert.match(host.roomId, new RegExp(`^[${MATCH.codeAlphabet}]{${MATCH.codeLength}}$`));
+  const guests = await Promise.all(Array.from({ length: 7 }, () => join(host.roomId)));
   const everyone = [host, ...guests];
-  await until("eight players everywhere", () => everyone.every((room) => room.state?.players?.size === 8));
+  await until("eight players everywhere", () => everyone.every((room) => room.state.players.size === 8));
   for (const room of everyone) {
-    const slots = [...room.state.players.values()].map((p) => p.slot).sort();
-    assert.deepEqual(slots, [0, 1, 2, 3, 4, 5, 6, 7]);
+    assert.deepEqual([...room.state.players.values()].map((p) => p.slot).sort(), [0, 1, 2, 3, 4, 5, 6, 7]);
+    assert.equal(room.state.hostId, host.sessionId);
   }
-  await assert.rejects(connect().joinById(host.roomId));
+  await assert.rejects(client().joinById(host.roomId));
+  await assert.rejects(client().joinById("ZZZZZ"));
+  assert.notEqual((await create()).roomId, host.roomId);
 
   const freed = me(guests[2]!).slot;
   await guests[2]!.leave();
   await until("departure", () => host.state.players.size === 7);
-  const late: Session = await connect().joinById(host.roomId);
-  await until("replacement", () => late.state?.players?.has(late.sessionId));
+  const late = await join(host.roomId);
   assert.equal(me(late).slot, freed);
-  await Promise.all([host, late, ...guests.filter((_, i) => i !== 2)].map((room) => room.leave()));
+  await leaveAll(host, late, ...guests.filter((_, i) => i !== 2));
 });
 
-test("input moves the player on the server and every client sees the same result", async () => {
-  const mover = await createRoom();
-  const watcher: Session = await connect().joinById(mover.roomId);
-  await until("both players", () => watcher.state?.players?.size === 2);
-  const startX = me(mover).x;
-  for (let seq = 1; seq <= 5; seq++) mover.send("input", { seq, buttons: Button.right, aim: 0.25 });
-  mover.send("input", { seq: 6, buttons: 0, aim: 0.25 });
-  await until("the stop to be simulated", () => me(mover).lastInputSeq === 6 && me(mover).vx === 0);
-  const seen = () => watcher.state.players.get(mover.sessionId)!;
-  await until("the watcher to agree", () => seen().vx === 0 && seen().x === me(mover).x);
-  assert.ok(me(mover).x > startX);
-  await Promise.all([mover.leave(), watcher.leave()]);
+test("names and characters are cleaned up and can change in the lobby", async () => {
+  const host = await create({}, { name: "  Ana\n\u0000 Banana Bandana  ", character: "mage" });
+  assert.equal(me(host).name, "Ana Banana Banda");
+  assert.equal(me(host).character, "mage");
+  host.send("profile", { name: "Bia", character: "hacker" });
+  await until("the new name", () => me(host).name === "Bia");
+  assert.equal(me(host).character, "mage");
+  await host.leave();
+});
+
+test("only the host changes settings, and only to valid values", async () => {
+  const host = await create({ doubleJump: false });
+  const guest = await join(host.roomId);
+  assert.equal(settingsOf(guest).doubleJump, false);
+  guest.send("settings", { sprint: true });
+  host.send("settings", { speedScale: 120, maxPlayers: 99, map: "nowhere", admin: true });
+  await until("the host's change", () => settingsOf(guest).speedScale === 120);
+  assert.deepEqual(settingsOf(guest), { ...settingsOf(host), sprint: false, maxPlayers: 8, map: "proving_grounds" });
+  assert.ok(!("admin" in settingsOf(host)));
+  host.send("settings", { maxPlayers: 2 });
+  await until("the lower limit", () => settingsOf(guest).maxPlayers === 2);
+  await assert.rejects(client().joinById(host.roomId));
+  await leaveAll(host, guest);
+});
+
+test("a match needs two players, everyone ready and the host's start", async () => {
+  const host = await create();
+  const notices: string[] = [];
+  host.onMessage("notice", (reason: string) => notices.push(reason));
+  host.send("start");
+  await until("the first refusal", () => notices.length === 1);
+  const guest = await join(host.roomId);
+  host.send("start");
+  await until("the second refusal", () => notices.length === 2);
+  assert.deepEqual(notices, ["needs_players", "not_ready"]);
+  guest.send("ready", true);
+  await until("readiness", () => host.state.players.get(guest.sessionId)?.ready === true);
+  guest.send("start");
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(host.state.phase, "lobby");
+  host.send("start");
+  await until("the countdown", () => host.state.phase === "countdown");
+  await leaveAll(host, guest);
+});
+
+test("a full round: countdown, authoritative movement, a fall, results, rematch and lobby", async () => {
+  const host = await create();
+  const guest = await join(host.roomId);
+  const releaseEarly = hold(guest, Button.right);
+  guest.send("ready", true);
+  await until("readiness", () => host.state.players.get(guest.sessionId)?.ready === true);
+  host.send("start");
+  await until("the countdown", () => host.state.phase === "countdown");
+  const seen = () => host.state.players.get(guest.sessionId)!;
+  const spawnX = seen().x;
+  await until("the start", () => host.state.phase === "playing");
+  assert.ok(Math.abs(seen().x - spawnX) < 10, "nobody moves during the countdown");
+  releaseEarly();
+
+  // The guest starts on the far right and walks off the edge.
+  const release = hold(guest, Button.right);
+  await until("the results", () => host.state.phase === "results", 8000);
+  release();
+  const results: MatchResults = JSON.parse(host.state.results);
+  assert.deepEqual(results.winners, [me(host).slot]);
+  assert.deepEqual(results.players.map((p) => [p.slot, p.placement, p.falls]), [[0, 1, 0], [1, 2, 1]]);
+
+  host.send("start");
+  await until("the rematch", () => guest.state.phase === "countdown");
+  assert.equal(me(guest).alive, true);
+  await guest.leave();
+  await until("a win by forfeit", () => host.state.phase === "results", 6000);
+  host.send("lobby");
+  await until("the lobby", () => host.state.phase === "lobby");
+  await host.leave();
 });
 
 test("forged positions, malformed input and input floods give no advantage", async () => {
-  const room = await createRoom();
-  const startX = me(room).x;
-  room.send("input", { seq: 1, buttons: 0, aim: 0, x: 1500, y: 0, vx: 9999 });
-  room.send("input", { seq: 2, buttons: 1024, aim: 0 });
-  room.send("input", "teleport");
-  await until("the valid frame", () => me(room).lastInputSeq === 1);
-  assert.equal(me(room).x, startX);
-
-  const startTick = room.state.tick;
-  for (let seq = 10; seq < 110; seq++) room.send("input", { seq, buttons: Button.right, aim: 0 });
-  await until("the flood", () => me(room).lastInputSeq === 109);
-  const elapsed = (room.state.tick - startTick) / MOVEMENT.tickRate;
-  assert.ok(me(room).x - startX <= elapsed * MOVEMENT.horizontalSpeed + 1e-6);
-  await room.leave();
+  const host = await create();
+  const guest = await join(host.roomId);
+  await startMatch(host, guest);
+  const startX = me(host).x;
+  host.send("input", { seq: 1, buttons: 0, aim: 0, x: 1500, y: 0, vx: 9999 });
+  host.send("input", { seq: 2, buttons: 1024, aim: 0 });
+  host.send("input", "teleport");
+  await until("the valid frame", () => me(host).lastInputSeq === 1);
+  assert.equal(me(host).x, startX);
+  const startTick = host.state.tick;
+  for (let seq = 10; seq < 110; seq++) host.send("input", { seq, buttons: Button.right, aim: 0 });
+  await until("the flood", () => me(host).lastInputSeq === 109);
+  const elapsed = (host.state.tick - startTick) / MOVEMENT.tickRate;
+  assert.ok(me(host).x - startX <= elapsed * MOVEMENT.horizontalSpeed + 1e-6);
+  await leaveAll(host, guest);
 });
 
-test("the room enforces the host's double-jump rule", async () => {
-  for (const doubleJump of [false, true]) {
-    const room = await createRoom({ doubleJump });
-    assert.equal(room.state.doubleJump, doubleJump);
-    let seq = 0;
-    let mostJumps = 0;
-    const mash = setInterval(() => {
-      seq += 1;
-      room.send("input", { seq, buttons: seq % 2 ? Button.jump : 0, aim: 0 });
-    }, 17);
-    room.onStateChange(() => {
-      mostJumps = Math.max(mostJumps, me(room).jumpsUsed);
-    });
-    await new Promise((resolve) => setTimeout(resolve, 900));
-    clearInterval(mash);
-    assert.equal(mostJumps, doubleJump ? 2 : 1);
-    await room.leave();
+test("the host role moves on, and a dropped player returns to the same seat", async () => {
+  const host = await create({}, { name: "Ana" });
+  const guest = await join(host.roomId, { name: "Bia" });
+  await startMatch(host, guest);
+  const hold1 = hold(host, 0);
+  const { slot } = me(host);
+  const token = host.reconnectionToken;
+  host.reconnection.enabled = false;
+  hold1();
+  (host.connection.transport as unknown as { ws: { terminate?(): void; close(code?: number): void } }).ws.close(4010);
+  const seen = () => guest.state.players.get(host.sessionId);
+  await until("the drop", () => seen()?.connected === false);
+  assert.equal(guest.state.hostId, guest.sessionId);
+  const back: Session = await client().reconnect(token);
+  await until("the return", () => seen()?.connected === true && back.state?.players?.size === 2);
+  assert.equal(me(back).slot, slot);
+  assert.equal(me(back).name, "Ana");
+  back.send("input", { seq: 1, buttons: 0, aim: 1 });
+  await until("control again", () => Math.abs(seen()!.aim - 1) < 1e-6);
+  await leaveAll(back, guest);
+});
+
+test("late arrivals watch, unless the host closed the match", async () => {
+  for (const allowSpectators of [true, false]) {
+    const host = await create({ allowSpectators });
+    const guest = await join(host.roomId);
+    await startMatch(host, guest);
+    if (allowSpectators) {
+      const late = await join(host.roomId);
+      assert.equal(me(late).inMatch, false);
+      assert.equal(late.state.phase, "playing");
+      await late.leave();
+    } else {
+      await assert.rejects(client().joinById(host.roomId));
+    }
+    await leaveAll(host, guest);
   }
 });

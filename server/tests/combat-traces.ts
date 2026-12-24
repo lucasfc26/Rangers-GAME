@@ -42,7 +42,7 @@ export function recordCombat(
   const map = MAPS.get(DEFAULT_MAP_ID)!;
   const random = mulberry32(seed);
   const inputs = Array.from({ length: PLAYERS }, () => randomInputs(random));
-  const simulation = new ArenaSimulation(map, MOVEMENT, ARROW, { doubleJump, sprint: false });
+  const simulation = new ArenaSimulation(map, MOVEMENT, ARROW, { doubleJump, sprint: false, speedScale: 1 });
   for (let id = 0; id < PLAYERS; id++) simulation.giveStartingArrow(simulation.addPlayer(id, SPAWNS[id]!));
 
   const cursors = inputs.map(() => ({ run: 0, used: 0 }));

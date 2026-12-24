@@ -11,7 +11,7 @@ for (const map of MAPS.values()) {
 
   for (const doubleJump of [false, true]) {
     test(`${map.id}: every platform is reachable with doubleJump=${doubleJump}`, () => {
-      const reached = reachablePlatforms(map, MOVEMENT, { doubleJump, sprint: false });
+      const reached = reachablePlatforms(map, MOVEMENT, { doubleJump, sprint: false, speedScale: 1 });
       assert.deepEqual(map.platforms.map((p) => p.id).filter((id) => !reached.has(id)), []);
     });
   }

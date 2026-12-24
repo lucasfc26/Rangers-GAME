@@ -3,4 +3,4 @@ import type { MovementConfig, MovementRules } from "../types/movement.ts";
 
 export const MOVEMENT: Readonly<MovementConfig> = movementJson;
 
-export const DEFAULT_MOVEMENT_RULES: Readonly<MovementRules> = { doubleJump: true, sprint: false };
+export const DEFAULT_MOVEMENT_RULES: Readonly<MovementRules> = { doubleJump: true, sprint: false, speedScale: 1 };

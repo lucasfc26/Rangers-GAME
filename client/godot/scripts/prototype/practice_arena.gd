@@ -135,9 +135,9 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	_input.handle_event(event)
 	if event.is_action_pressed(&"toggle_fullscreen"):
-		var window := get_window()
-		var windowed := window.mode != Window.MODE_FULLSCREEN
-		window.mode = Window.MODE_FULLSCREEN if windowed else Window.MODE_WINDOWED
+		Settings.toggle_fullscreen()
+	elif event.is_action_pressed(&"pause"):
+		Scenes.open(self, Scenes.MAIN_MENU)
 
 
 func _respawn() -> void:

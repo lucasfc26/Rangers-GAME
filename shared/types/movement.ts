@@ -21,6 +21,8 @@ export interface MovementConfig {
 export interface MovementRules {
   doubleJump: boolean;
   sprint: boolean;
+  /** Multiplies running speed; 1 is normal. */
+  speedScale: number;
 }
 
 /** One tick of player intent. This is all a client may send about its character. */

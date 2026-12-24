@@ -50,7 +50,7 @@ export function stepMovement(
 
   // Horizontal velocity.
   const direction = (held(Button.right) ? 1 : 0) - (held(Button.left) ? 1 : 0);
-  let speed = config.horizontalSpeed;
+  let speed = config.horizontalSpeed * rules.speedScale;
   if (body.crouching) speed *= config.crouchSpeedMultiplier;
   else if (rules.sprint && held(Button.sprint)) speed *= config.sprintSpeedMultiplier;
   const acceleration = config.acceleration * (wasGrounded ? 1 : config.airControl);

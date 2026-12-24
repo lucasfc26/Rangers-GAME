@@ -1,5 +1,9 @@
 import { ALL_BUTTONS, type InputFrame } from "@arrow-chaos/shared";
 
+const IDLE: InputFrame = { seq: 0, buttons: 0, aim: 0 };
+/** A backlog that never empties for this many ticks is pure latency, so it is trimmed. */
+const TRIM_WINDOW_TICKS = 60;
+
 /** Returns a clean frame, or null when the payload is not a valid input. */
 export function parseInputFrame(payload: unknown): InputFrame | null {
   if (typeof payload !== "object" || payload === null) return null;
@@ -18,7 +22,9 @@ export class InputQueue {
   readonly #capacity: number;
   #frames: InputFrame[] = [];
   #lastQueuedSeq = 0;
-  #current: InputFrame = { seq: 0, buttons: 0, aim: 0 };
+  #current: InputFrame = IDLE;
+  #windowTicks = 0;
+  #windowMinimum = Infinity;
 
   constructor(capacity: number) {
     this.#capacity = capacity;
@@ -37,6 +43,31 @@ export class InputQueue {
   /** Next frame to simulate. Repeats the last one while the client's packets are late. */
   next(): InputFrame {
     this.#current = this.#frames.shift() ?? this.#current;
+    this.#trimBacklog();
     return this.#current;
+  }
+
+  /** Lets go of every button, for a player whose connection dropped. */
+  release(): void {
+    this.#frames = [];
+    this.#current = { ...this.#current, buttons: 0 };
+  }
+
+  /** Accepts a client that starts counting from 1 again after reconnecting. */
+  reset(): void {
+    this.#frames = [];
+    this.#lastQueuedSeq = 0;
+    this.#current = IDLE;
+  }
+
+  #trimBacklog(): void {
+    this.#windowTicks += 1;
+    this.#windowMinimum = Math.min(this.#windowMinimum, this.#frames.length);
+    if (this.#windowTicks < TRIM_WINDOW_TICKS) return;
+    const [first, second] = this.#frames;
+    // Only skip a frame that changes nothing, so no button press is ever lost.
+    if (this.#windowMinimum >= 2 && first && second && first.buttons === second.buttons) this.#frames.shift();
+    this.#windowTicks = 0;
+    this.#windowMinimum = Infinity;
   }
 }

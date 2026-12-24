@@ -1,0 +1,59 @@
+class_name ArenaState
+extends Colyseus.Schema
+## Synchronized room state. Field order mirrors server/src/rooms/arena-state.ts.
+
+
+class PlayerState:
+	extends Colyseus.Schema
+
+	static func definition() -> Array:
+		return [
+			Field.new("slot", UINT8),
+			Field.new("name", STRING),
+			Field.new("character", STRING),
+			Field.new("ready", BOOLEAN),
+			Field.new("connected", BOOLEAN),
+			Field.new("inMatch", BOOLEAN),
+			Field.new("alive", BOOLEAN),
+			Field.new("x", FLOAT64),
+			Field.new("y", FLOAT64),
+			Field.new("vx", FLOAT64),
+			Field.new("vy", FLOAT64),
+			Field.new("aim", FLOAT32),
+			Field.new("grounded", BOOLEAN),
+			Field.new("crouching", BOOLEAN),
+			Field.new("jumpsUsed", UINT8),
+			Field.new("coyoteTicks", UINT8),
+			Field.new("jumpBufferTicks", UINT8),
+			Field.new("buttons", UINT16),
+			Field.new("lastInputSeq", UINT32),
+		]
+
+	## Copies the simulated state into a body the movement rules can run on.
+	func write_to(body: PlayerBody) -> void:
+		body.x = self.x
+		body.y = self.y
+		body.vx = self.vx
+		body.vy = self.vy
+		body.aim = self.aim
+		body.grounded = self.grounded
+		body.crouching = self.crouching
+		body.jumps_used = self.jumpsUsed
+		body.coyote_ticks = self.coyoteTicks
+		body.jump_buffer_ticks = self.jumpBufferTicks
+		body.previous_buttons = self.buttons
+		body.alive = self.alive
+
+
+static func definition() -> Array:
+	return [
+		Field.new("protocolVersion", UINT16),
+		Field.new("phase", STRING),
+		Field.new("hostId", STRING),
+		Field.new("settings", STRING),
+		Field.new("tick", UINT32),
+		Field.new("countdown", UINT16),
+		Field.new("elapsed", UINT16),
+		Field.new("results", STRING),
+		Field.new("players", MAP, PlayerState),
+	]

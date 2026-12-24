@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 – 2026-12-24
+
+- Private rooms with five-character codes, host role, readiness, validated match settings, character choice.
+- Match phases: lobby, countdown, playing, results; rematch; late arrivals can watch.
+- Reconnection to the same seat within 30 seconds.
+- Godot client goes online: main menu, lobby, match scene with prediction, reconciliation and interpolation.
+- Interface in English and Brazilian Portuguese.
+- `npm run test:online` plays through a real local server; protocol 3.
+
 ## 0.2.0 – 2026-12-24
 
 - Arrow combat rules on the server, ported to the client and compared by trace tests.

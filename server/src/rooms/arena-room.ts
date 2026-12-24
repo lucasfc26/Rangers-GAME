@@ -1,29 +1,35 @@
 import {
   ClientMessage,
-  DEFAULT_MOVEMENT_RULES,
+  defaultSettings,
   LIMITS,
+  MATCH,
+  type MatchPhase,
+  type MatchSettings,
+  mergeSettings,
   MOVEMENT,
-  type MapDefinition,
-  type MovementRules,
   PATCH_RATE_HZ,
   PROTOCOL_VERSION,
+  ServerMessage,
 } from "@arrow-chaos/shared";
-import { type Client, Room } from "@colyseus/core";
-import { createPlayerBody, type PlayerBody } from "../entities/player-body.ts";
-import { DEFAULT_MAP_ID, MAPS } from "../maps/map-registry.ts";
+import { type Client, matchMaker, Room } from "@colyseus/core";
+import type { Combatant } from "../entities/combatant.ts";
+import { MAPS } from "../maps/map-registry.ts";
 import { InputQueue } from "../networking/input-queue.ts";
-import { stepMovement } from "../simulation/movement.ts";
+import { Match } from "../simulation/match.ts";
 import { ArenaState, PlayerState } from "./arena-state.ts";
+import { parseProfile } from "./player-profile.ts";
+import { createRoomCode } from "./room-code.ts";
 
-interface Participant {
-  body: PlayerBody;
+interface Member {
+  state: PlayerState;
   inputs: InputQueue;
-  view: PlayerState;
 }
 
 /**
- * Server-authoritative movement room. Clients send input frames only; positions always come
- * from the simulation. Room codes, lobby, reconnection and combat are later milestones.
+ * A private room for one group of friends: lobby, matches and results.
+ *
+ * Clients only send intentions (inputs, readiness, host choices). Everything they see comes from
+ * the Match simulation through the synchronized state.
  */
 export class ArenaRoom extends Room<{ state: ArenaState }> {
   override maxClients = LIMITS.maxPlayers;
@@ -31,73 +37,232 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
   override maxMessagesPerSecond = LIMITS.maxMessagesPerSecond;
   override state = new ArenaState();
 
-  readonly #participants = new Map<string, Participant>();
-  readonly #map: MapDefinition = MAPS.get(DEFAULT_MAP_ID)!;
-  #rules: MovementRules = { ...DEFAULT_MOVEMENT_RULES };
+  /** Tests shorten this. */
+  protected countdownTicks = MATCH.countdownTicks;
 
-  override onCreate(options: unknown): void {
-    this.#rules = parseRules(options);
+  readonly #members = new Map<string, Member>();
+  #settings: MatchSettings = defaultSettings();
+  #match: Match | null = null;
+  #resultsTicks = 0;
+
+  override async onCreate(options: unknown): Promise<void> {
+    const rooms = await matchMaker.query({});
+    this.roomId = createRoomCode((code) => rooms.some((room) => room.roomId === code));
+    await this.setPrivate(true);
+
     this.state.protocolVersion = PROTOCOL_VERSION;
-    this.state.mapId = this.#map.id;
+    this.state.hostId = "";
     this.state.tick = 0;
-    this.state.doubleJump = this.#rules.doubleJump;
-    this.state.sprint = this.#rules.sprint;
+    this.state.countdown = 0;
+    this.state.elapsed = 0;
+    this.state.results = "";
+    this.#setPhase("lobby");
+    this.#applySettings((options as { settings?: unknown } | null)?.settings);
 
     this.onMessage(ClientMessage.input, (client, payload: unknown) => {
-      this.#participants.get(client.sessionId)?.inputs.push(payload);
+      this.#members.get(client.sessionId)?.inputs.push(payload);
+    });
+    this.onMessage(ClientMessage.ping, (client, payload: unknown) => client.send(ServerMessage.pong, payload));
+    this.onMessage(ClientMessage.profile, (client, payload: unknown) => this.#changeProfile(client, payload));
+    this.onMessage(ClientMessage.ready, (client, payload: unknown) => {
+      const member = this.#members.get(client.sessionId);
+      if (member && this.state.phase === "lobby") member.state.ready = payload === true;
+    });
+    this.onMessage(ClientMessage.settings, (client, payload: unknown) => {
+      if (this.#isHost(client) && this.state.phase === "lobby") this.#applySettings(payload);
+    });
+    this.onMessage(ClientMessage.start, (client) => this.#requestStart(client));
+    this.onMessage(ClientMessage.lobby, (client) => {
+      if (this.#isHost(client) && this.state.phase === "results") this.#returnToLobby();
     });
     this.setFixedTimestep(() => this.#step(), MOVEMENT.tickRate);
   }
 
-  override onJoin(client: Client): void {
+  override onJoin(client: Client, options: unknown): void {
     const slot = this.#freeSlot();
-    const body = createPlayerBody(this.#map.spawns[slot]!);
-    const view = new PlayerState();
-    view.slot = slot;
-    view.lastInputSeq = 0;
-    publish(body, view);
-    this.#participants.set(client.sessionId, { body, view, inputs: new InputQueue(LIMITS.maxQueuedInputs) });
-    this.state.players.set(client.sessionId, view);
+    const state = new PlayerState();
+    const profile = parseProfile(options, {
+      name: `Player ${slot + 1}`,
+      character: MATCH.characters[slot % MATCH.characters.length]!,
+    });
+    state.slot = slot;
+    state.name = profile.name;
+    state.character = profile.character;
+    state.ready = false;
+    state.connected = true;
+    state.inMatch = false;
+    state.alive = false;
+    state.lastInputSeq = 0;
+    this.#members.set(client.sessionId, { state, inputs: new InputQueue(LIMITS.maxQueuedInputs) });
+    this.state.players.set(client.sessionId, state);
+    this.#electHost();
+  }
+
+  override onDrop(client: Client): void {
+    const member = this.#members.get(client.sessionId);
+    if (!member) return;
+    member.state.connected = false;
+    member.inputs.release();
+    this.#electHost();
+    // Failure ends in onLeave, which removes the player.
+    this.allowReconnection(client, MATCH.reconnectionSeconds).catch(() => {});
+  }
+
+  override onReconnect(client: Client): void {
+    const member = this.#members.get(client.sessionId);
+    if (!member) return;
+    member.state.connected = true;
+    member.inputs.reset();
+    this.#electHost();
   }
 
   override onLeave(client: Client): void {
-    this.#participants.delete(client.sessionId);
+    const member = this.#members.get(client.sessionId);
+    if (!member) return;
+    this.#match?.forfeit(member.state.slot);
+    this.#members.delete(client.sessionId);
     this.state.players.delete(client.sessionId);
+    this.#electHost();
+  }
+
+  #isHost(client: Client): boolean {
+    return client.sessionId === this.state.hostId;
+  }
+
+  /** Keeps the current host while they are connected, otherwise promotes the lowest slot. */
+  #electHost(): void {
+    if (this.#members.get(this.state.hostId)?.state.connected) return;
+    const candidates = [...this.#members].filter(([, m]) => m.state.connected);
+    candidates.sort(([, a], [, b]) => a.state.slot - b.state.slot);
+    if (candidates[0]) this.state.hostId = candidates[0][0];
+  }
+
+  #setPhase(phase: MatchPhase): void {
+    this.state.phase = phase;
+  }
+
+  #applySettings(patch: unknown): void {
+    const settings = mergeSettings(this.#settings, patch);
+    settings.maxPlayers = Math.max(settings.maxPlayers, this.#members.size);
+    this.#settings = settings;
+    this.maxClients = settings.maxPlayers;
+    this.state.settings = JSON.stringify(settings);
+  }
+
+  #changeProfile(client: Client, payload: unknown): void {
+    const member = this.#members.get(client.sessionId);
+    if (!member || this.state.phase !== "lobby") return;
+    const profile = parseProfile(payload, member.state);
+    member.state.name = profile.name;
+    member.state.character = profile.character;
+  }
+
+  /** Why the match cannot start yet, or null. */
+  #startProblem(): string | null {
+    const connected = [...this.#members].filter(([, m]) => m.state.connected);
+    if (connected.length < LIMITS.minPlayers) return "needs_players";
+    // Results screens skip readiness so a rematch is one click away.
+    if (this.state.phase === "lobby" && connected.some(([id, m]) => id !== this.state.hostId && !m.state.ready)) {
+      return "not_ready";
+    }
+    return null;
+  }
+
+  #requestStart(client: Client): void {
+    if (!this.#isHost(client) || (this.state.phase !== "lobby" && this.state.phase !== "results")) return;
+    const problem = this.#startProblem();
+    if (problem) {
+      client.send(ServerMessage.notice, problem);
+      return;
+    }
+    this.#startMatch();
+  }
+
+  #startMatch(): void {
+    const entrants: Member[] = [];
+    for (const member of this.#members.values()) {
+      member.state.ready = false;
+      member.state.inMatch = member.state.connected;
+      member.state.alive = member.state.connected;
+      if (member.state.connected) entrants.push(member);
+    }
+    entrants.sort((a, b) => a.state.slot - b.state.slot);
+    this.#match = new Match(
+      MAPS.get(this.#settings.map)!,
+      this.#settings,
+      entrants.map(({ state }) => ({ slot: state.slot, name: state.name, character: state.character })),
+    );
+    for (const { state } of entrants) publishCombatant(this.#match.combatant(state.slot)!, state);
+    this.state.results = "";
+    this.state.elapsed = 0;
+    this.state.countdown = this.countdownTicks;
+    this.#setPhase("countdown");
+    if (!this.#settings.allowSpectators) void this.lock();
+  }
+
+  #returnToLobby(): void {
+    this.#match = null;
+    for (const { state } of this.#members.values()) {
+      state.inMatch = false;
+      state.alive = false;
+    }
+    this.#setPhase("lobby");
   }
 
   #step(): void {
-    for (const { body, inputs, view } of this.#participants.values()) {
-      const input = inputs.next();
-      stepMovement(body, input, this.#map, MOVEMENT, this.#rules);
-      publish(body, view);
-      view.lastInputSeq = input.seq;
-    }
     this.state.tick += 1;
+    // Inputs are consumed in every phase so none pile up while nobody can move.
+    for (const { state, inputs } of this.#members.values()) {
+      const input = inputs.next();
+      state.lastInputSeq = input.seq;
+      const combatant = this.#match?.combatant(state.slot);
+      if (combatant) combatant.input = { buttons: input.buttons, aim: input.aim };
+    }
+    if (this.state.phase === "countdown") {
+      this.state.countdown -= 1;
+      if (this.state.countdown === 0) this.#setPhase("playing");
+    } else if (this.state.phase === "playing") {
+      this.#stepMatch(this.#match!);
+    } else if (this.state.phase === "results") {
+      this.#resultsTicks += 1;
+      if (this.#resultsTicks >= MATCH.resultsSeconds * MOVEMENT.tickRate) this.#returnToLobby();
+    }
+  }
+
+  #stepMatch(match: Match): void {
+    match.step();
+    for (const { state } of this.#members.values()) {
+      const combatant = match.combatant(state.slot);
+      if (combatant && state.inMatch) publishCombatant(combatant, state);
+    }
+    this.state.elapsed = match.elapsedSeconds;
+    if (match.results) {
+      this.state.results = JSON.stringify(match.results);
+      this.#resultsTicks = 0;
+      this.#setPhase("results");
+      if (!this.#settings.allowSpectators) void this.unlock();
+    }
   }
 
   #freeSlot(): number {
-    const taken = new Set([...this.#participants.values()].map((p) => p.view.slot));
+    const taken = new Set([...this.#members.values()].map((m) => m.state.slot));
     let slot = 0;
     while (taken.has(slot)) slot += 1;
     return slot;
   }
 }
 
-function publish(body: PlayerBody, view: PlayerState): void {
-  view.x = body.x;
-  view.y = body.y;
-  view.vx = body.vx;
-  view.vy = body.vy;
-  view.aim = body.aim;
-  view.grounded = body.grounded;
-  view.crouching = body.crouching;
-  view.jumpsUsed = body.jumpsUsed;
-  view.alive = body.alive;
-}
-
-function parseRules(options: unknown): MovementRules {
-  const given = (typeof options === "object" && options !== null ? options : {}) as Record<string, unknown>;
-  const flag = (key: keyof MovementRules): boolean =>
-    typeof given[key] === "boolean" ? given[key] : DEFAULT_MOVEMENT_RULES[key];
-  return { doubleJump: flag("doubleJump"), sprint: flag("sprint") };
+function publishCombatant({ body }: Combatant, state: PlayerState): void {
+  state.alive = body.alive;
+  state.x = body.x;
+  state.y = body.y;
+  state.vx = body.vx;
+  state.vy = body.vy;
+  state.aim = body.aim;
+  state.grounded = body.grounded;
+  state.crouching = body.crouching;
+  state.jumpsUsed = body.jumpsUsed;
+  state.coyoteTicks = body.coyoteTicks;
+  state.jumpBufferTicks = body.jumpBufferTicks;
+  state.buttons = body.previousButtons;
 }

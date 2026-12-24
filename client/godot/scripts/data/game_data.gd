@@ -2,6 +2,8 @@ class_name GameData
 extends RefCounted
 ## Reads the JSON files that "npm run sync" copies from the shared package into res://data.
 
+static var _cache: Dictionary = {}
+
 
 static func movement_config() -> MovementConfig:
 	return MovementConfig.from_dictionary(read_json("res://data/movement.json"))
@@ -20,6 +22,17 @@ static func arena_map(map_id: String) -> ArenaMap:
 
 
 static func read_json(path: String) -> Dictionary:
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	assert(parsed is Dictionary, "Missing or invalid JSON: %s" % path)
-	return parsed
+	if not _cache.has(path):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		assert(parsed is Dictionary, "Missing or invalid JSON: %s" % path)
+		_cache[path] = parsed
+	return _cache[path]
+
+
+## Lobby settings, characters and player colors.
+static func match_config() -> Dictionary:
+	return read_json("res://data/match.json")
+
+
+static func player_color(slot: int) -> Color:
+	return Color(str(match_config()["playerColors"][slot]))
