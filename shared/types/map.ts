@@ -1,5 +1,5 @@
 export type PlatformKind = "solid" | "oneway";
-export type PlatformMaterial = "stone" | "wood";
+export type PlatformMaterial = "stone" | "wood" | "fragile";
 
 export interface Platform {
   id: string;
@@ -21,6 +21,8 @@ export interface SpawnPoint {
 export interface MapDefinition {
   id: string;
   name: string;
+  /** Biome artwork: castle, forest, volcano or sky. */
+  theme: string;
   width: number;
   height: number;
   /** Feet below this line means immediate elimination. */

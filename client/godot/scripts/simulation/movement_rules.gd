@@ -6,6 +6,9 @@ var double_jump: bool = true
 var sprint: bool = false
 ## Multiplies running speed; 1 is normal.
 var speed_scale: float = 1.0
+## Temporary event effects: gravity multiplier and sideways push in pixels per second.
+var gravity_scale: float = 1.0
+var wind: float = 0.0
 
 
 static func create(

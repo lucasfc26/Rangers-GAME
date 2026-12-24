@@ -12,6 +12,12 @@ export type MatchPhase = "lobby" | "countdown" | "playing" | "results";
 export interface ModeRules {
   /** Multiplies the time between supply crates. */
   crateInterval: number;
+  /** Multiplies the time between environmental events. */
+  eventInterval: number;
+  /** How much faster the arena falls apart. */
+  decayRate: number;
+  /** Events and decay happen whatever the host settings say. */
+  forceEnvironment: boolean;
 }
 
 /** Values the room host can change. Definitions live in configurations/match.json. */
@@ -30,6 +36,13 @@ export interface MatchSettings {
   specialWeapons: boolean;
   /** low, normal or high. */
   crateFrequency: string;
+  impactDestruction: boolean;
+  timeDestruction: boolean;
+  /** Percent of the normal strength of platforms. */
+  durability: number;
+  events: boolean;
+  /** low, normal or high. */
+  eventFrequency: string;
   durationMinutes: number;
   /** What happens when time runs out: everyone drops to one life, or the most lives win. */
   timeUp: string;

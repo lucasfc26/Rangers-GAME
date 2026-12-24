@@ -2,6 +2,7 @@ import { Button, MOVEMENT, WEAPONS, type WeaponKind } from "@arrow-chaos/shared"
 import type { Fighter } from "../entities/fighter.ts";
 import { firstPlatformContact, segmentBoxEntry } from "../physics/segment.ts";
 import type { MatchContext } from "../simulation/match-context.ts";
+import type { TerrainSystem } from "./terrain-system.ts";
 import { createWeapon, isLoose, type SpecialWeapon, WeaponPhase } from "../weapons/special-weapon.ts";
 
 const DT = 1 / MOVEMENT.tickRate;
@@ -9,6 +10,7 @@ const DT = 1 / MOVEMENT.tickRate;
 const WALL_CLEARANCE = 4;
 /** A bomb slower than this after a bounce stays where it is. */
 const REST_SPEED = 90;
+const HEAVY = new Set(["hammer", "axe"]);
 const DISCARD_TICKS = 45;
 const CATCH_DISTANCE = 26;
 /** A boomerang that cannot get back gives up after this long. */
@@ -18,10 +20,12 @@ const MAX_RETURN_TICKS = 150;
 export class WeaponSystem {
   readonly weapons = new Map<number, SpecialWeapon>();
   readonly #context: MatchContext;
+  readonly #terrain: TerrainSystem;
   #nextId = 0;
 
-  constructor(context: MatchContext) {
+  constructor(context: MatchContext, terrain: TerrainSystem) {
     this.#context = context;
+    this.#terrain = terrain;
   }
 
   heldBy(slot: number): SpecialWeapon | undefined {
@@ -143,11 +147,16 @@ export class WeaponSystem {
         return;
       }
     }
+    if (weapon.phase === WeaponPhase.resting && !this.#isSupported(weapon)) weapon.phase = WeaponPhase.dropped;
     if (weapon.phase === WeaponPhase.resting) {
       if (weapon.fuse < 0 && weapon.phaseTicks >= WEAPONS.looseTicks) this.weapons.delete(weapon.id);
       return;
     }
     this.#move(weapon);
+  }
+
+  #isSupported({ x, y }: SpecialWeapon): boolean {
+    return this.#context.arena.map.platforms.some((p) => p.y === y && x >= p.x && x <= p.x + p.w);
   }
 
   #move(weapon: SpecialWeapon): void {
@@ -161,7 +170,7 @@ export class WeaponSystem {
       if (!this.#steerBoomerang(weapon)) return;
       averageVy = weapon.vy;
     } else {
-      const nextVy = weapon.vy + (flying ? kind.gravity : 900) * DT;
+      const nextVy = weapon.vy + (flying ? kind.gravity : 900) * arena.rules.gravityScale * DT;
       averageVy = (weapon.vy + nextVy) / 2;
       weapon.vy = nextVy;
     }
@@ -181,9 +190,12 @@ export class WeaponSystem {
     weapon.x = contact.x + contact.awayX * WALL_CLEARANCE;
     weapon.y = contact.y;
     if (flying) {
-      this.#context.emit("clang", contact.x, contact.y, {
-        what: kind.id,
-      });
+      this.#context.emit("clang", contact.x, contact.y, { what: kind.id });
+      // A bomb does its damage when it goes off.
+      if (weapon.fuse < 0) {
+        const source = HEAVY.has(kind.id) ? "heavy" : "projectile";
+        this.#terrain.strike(contact.x, contact.y, kind.structureDamage, source);
+      }
     }
     if (kind.bounce && weapon.fuse >= 0) {
       this.#bounce(weapon, contact.landed, contact.awayX);
@@ -300,6 +312,7 @@ export class WeaponSystem {
     this.weapons.delete(weapon.id);
     this.#context.emit("boom", x, y, { by: weapon.thrower, what: kind.id });
     explodeAt(this.#context, x, y, kind.blastRadius!, kind.knockback, weapon.thrower, kind.id);
+    this.#terrain.blast(x, y, kind.blastRadius! * 0.75, kind.structureDamage);
   }
 }
 

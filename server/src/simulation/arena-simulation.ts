@@ -37,6 +37,8 @@ export interface ArenaEvent {
 
 /** Keeps arrows that hit a wall just clear of it while they fall. */
 const WALL_CLEARANCE = 4;
+/** Acceleration of arrows per unit of wind speed. */
+const WIND_ON_ARROWS = 2;
 /** A returning arrow avoids places that already have an arrow this close. */
 const RETURN_SPACING = 40;
 
@@ -52,14 +54,16 @@ export class ArenaSimulation {
   readonly map: MapDefinition;
   readonly #movement: MovementConfig;
   readonly #arrow: ArrowConfig;
-  readonly #rules: MovementRules;
+  /** Events change gravity and wind here while they last. */
+  readonly rules: MovementRules;
   #events: ArenaEvent[] = [];
 
   constructor(map: MapDefinition, movement: MovementConfig, arrow: ArrowConfig, rules: MovementRules) {
-    this.map = map;
+    // A copy: terrain damage replaces the platform list of this match only.
+    this.map = { ...map };
     this.#movement = movement;
     this.#arrow = arrow;
-    this.#rules = rules;
+    this.rules = { ...rules };
   }
 
   addPlayer(id: number, spawn: SpawnPoint): Combatant {
@@ -107,6 +111,15 @@ export class ArenaSimulation {
     this.#drop(arrow);
   }
 
+  /** Arrows whose ground is gone fall. Called after terrain changes. */
+  dropUnsupportedArrows(): void {
+    for (const arrow of this.arrows) {
+      if (arrow.phase !== ArrowPhase.resting) continue;
+      const held = this.map.platforms.some((p) => arrow.y === p.y && arrow.x >= p.x && arrow.x <= p.x + p.w);
+      if (!held) this.#drop(arrow);
+    }
+  }
+
   /** Advances one tick and returns what happened, in order. */
   step(): ArenaEvent[] {
     this.#events = [];
@@ -126,7 +139,7 @@ export class ArenaSimulation {
     if (!body.alive) return;
 
     const pressed = input.buttons & ~body.previousButtons;
-    player.movementEvents = stepMovement(body, input, this.map, this.#movement, this.#rules);
+    player.movementEvents = stepMovement(body, input, this.map, this.#movement, this.rules);
     const arrow = this.arrowHeldBy(player.id);
     if (!body.alive) {
       player.chargeTicks = 0;
@@ -237,8 +250,9 @@ export class ArenaSimulation {
     const dt = 1 / this.#movement.tickRate;
     const x0 = arrow.x;
     const y0 = arrow.y;
-    const nextVy = arrow.vy + this.#arrow.gravity * dt;
-    const x1 = x0 + arrow.vx * dt;
+    const nextVy = arrow.vy + this.#arrow.gravity * this.rules.gravityScale * dt;
+    const nextVx = arrow.vx + this.rules.wind * WIND_ON_ARROWS * dt;
+    const x1 = x0 + ((arrow.vx + nextVx) / 2) * dt;
     const y1 = y0 + ((arrow.vy + nextVy) / 2) * dt;
     const contact = firstPlatformContact(this.map.platforms, x0, y0, x1, y1);
 
@@ -267,7 +281,7 @@ export class ArenaSimulation {
       arrow.x = contact.x + contact.awayX * WALL_CLEARANCE;
       arrow.y = contact.y;
       if (contact.landed) {
-        if (wasFlying) arrow.angle = Math.atan2(nextVy, arrow.vx);
+        if (wasFlying) arrow.angle = Math.atan2(nextVy, nextVx);
         arrow.phase = ArrowPhase.resting;
         arrow.vx = 0;
         arrow.vy = 0;
@@ -285,6 +299,7 @@ export class ArenaSimulation {
 
     arrow.x = x1;
     arrow.y = y1;
+    arrow.vx = nextVx;
     arrow.vy = nextVy;
     if (x1 < 0 || x1 > this.map.width || y1 > this.map.eliminationY) {
       arrow.phase = ArrowPhase.lost;

@@ -6,6 +6,8 @@ extends RefCounted
 ## together; tests/run_tests.gd replays the server's combat traces here.
 
 const WALL_CLEARANCE := 4.0
+## Acceleration of arrows per unit of wind speed.
+const WIND_ON_ARROWS := 2.0
 const RETURN_SPACING := 40.0
 const MAX_PREVIEW_TICKS := 300
 
@@ -16,6 +18,7 @@ var _map: ArenaMap
 var _movement: MovementConfig
 var _arrow: ArrowConfig
 var _mover: MovementSimulation
+var _rules: MovementRules
 var _events: Array[ArenaEvent] = []
 
 
@@ -31,6 +34,7 @@ func _init(map: ArenaMap, movement: MovementConfig, arrow: ArrowConfig, rules: M
 	_map = map
 	_movement = movement
 	_arrow = arrow
+	_rules = rules
 	_mover = MovementSimulation.new(map, movement, rules)
 
 
@@ -91,8 +95,9 @@ func preview_shot(player: Combatant) -> ShotPreview:
 	var vy := sin(player.body.aim) * speed
 	preview.points.append(Vector2(x, y))
 	for tick: int in MAX_PREVIEW_TICKS:
-		var next_vy := vy + _arrow.gravity * dt
-		var x1 := x + vx * dt
+		var next_vy := vy + _arrow.gravity * _rules.gravity_scale * dt
+		var next_vx := vx + _rules.wind * WIND_ON_ARROWS * dt
+		var x1 := x + ((vx + next_vx) / 2.0) * dt
 		var y1 := y + ((vy + next_vy) / 2.0) * dt
 		var contact := SegmentPhysics.first_platform_contact(_map.platforms, x, y, x1, y1)
 		if contact != null:
@@ -101,6 +106,7 @@ func preview_shot(player: Combatant) -> ShotPreview:
 			break
 		x = x1
 		y = y1
+		vx = next_vx
 		vy = next_vy
 		preview.points.append(Vector2(x, y))
 		if _is_outside(x, y):
@@ -249,8 +255,9 @@ func _move_arrow(arrow: ArenaArrow) -> void:
 	var dt := 1.0 / _movement.tick_rate
 	var x0 := arrow.x
 	var y0 := arrow.y
-	var next_vy := arrow.vy + _arrow.gravity * dt
-	var x1 := x0 + arrow.vx * dt
+	var next_vy := arrow.vy + _arrow.gravity * _rules.gravity_scale * dt
+	var next_vx := arrow.vx + _rules.wind * WIND_ON_ARROWS * dt
+	var x1 := x0 + ((arrow.vx + next_vx) / 2.0) * dt
 	var y1 := y0 + ((arrow.vy + next_vy) / 2.0) * dt
 	var contact := SegmentPhysics.first_platform_contact(_map.platforms, x0, y0, x1, y1)
 	var was_flying := arrow.phase == ArenaArrow.Phase.FLYING
@@ -277,7 +284,7 @@ func _move_arrow(arrow: ArenaArrow) -> void:
 		arrow.y = contact.y
 		if contact.landed:
 			if was_flying:
-				arrow.angle = atan2(next_vy, arrow.vx)
+				arrow.angle = atan2(next_vy, next_vx)
 			arrow.phase = ArenaArrow.Phase.RESTING
 			arrow.vx = 0.0
 			arrow.vy = 0.0
@@ -291,6 +298,7 @@ func _move_arrow(arrow: ArenaArrow) -> void:
 
 	arrow.x = x1
 	arrow.y = y1
+	arrow.vx = next_vx
 	arrow.vy = next_vy
 	if _is_outside(x1, y1):
 		arrow.phase = ArenaArrow.Phase.LOST

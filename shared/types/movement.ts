@@ -23,6 +23,9 @@ export interface MovementRules {
   sprint: boolean;
   /** Multiplies running speed; 1 is normal. */
   speedScale: number;
+  /** Temporary event effects: gravity multiplier and sideways push in pixels per second. */
+  gravityScale: number;
+  wind: number;
 }
 
 /** One tick of player intent. This is all a client may send about its character. */

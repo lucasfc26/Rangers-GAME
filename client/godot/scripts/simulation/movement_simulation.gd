@@ -63,7 +63,9 @@ func step(body: PlayerBody, buttons: int, aim: float) -> int:
 	elif _rules.sprint and (buttons & PlayerButtons.SPRINT) != 0:
 		speed *= _config.sprint_speed_multiplier
 	var acceleration := _config.acceleration * (1.0 if was_grounded else _config.air_control)
-	body.vx = _move_toward(body.vx, direction * speed, acceleration * dt)
+	# Wind carries airborne characters fully, planted feet less, and crouching braces against it.
+	var push := _rules.wind * ((0.0 if body.crouching else 0.4) if was_grounded else 1.0)
+	body.vx = _move_toward(body.vx, direction * speed + push, acceleration * dt)
 
 	# Jumping, double jumping and dropping through one-way platforms.
 	if jump_pressed:
@@ -91,7 +93,7 @@ func step(body: PlayerBody, buttons: int, aim: float) -> int:
 			body.jump_buffer_ticks -= 1
 
 	# Trapezoidal integration keeps jump height equal to v^2 / 2g at any tick rate.
-	var next_vy := minf(body.vy + _config.gravity * dt, _config.max_fall_speed)
+	var next_vy := minf(body.vy + _config.gravity * _rules.gravity_scale * dt, _config.max_fall_speed)
 	var dy := ((body.vy + next_vy) / 2.0) * dt
 	body.vy = next_vy
 

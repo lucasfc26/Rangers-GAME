@@ -54,7 +54,9 @@ export function stepMovement(
   if (body.crouching) speed *= config.crouchSpeedMultiplier;
   else if (rules.sprint && held(Button.sprint)) speed *= config.sprintSpeedMultiplier;
   const acceleration = config.acceleration * (wasGrounded ? 1 : config.airControl);
-  body.vx = moveToward(body.vx, direction * speed, acceleration * dt);
+  // Wind carries airborne characters fully, planted feet less, and crouching braces against it.
+  const push = rules.wind * (wasGrounded ? (body.crouching ? 0 : 0.4) : 1);
+  body.vx = moveToward(body.vx, direction * speed + push, acceleration * dt);
 
   // Jumping, double jumping and dropping through one-way platforms.
   if (jumpPressed) body.jumpBufferTicks = config.jumpBufferTicks;
@@ -87,7 +89,7 @@ export function stepMovement(
   }
 
   // Trapezoidal integration keeps jump height equal to v^2 / 2g at any tick rate.
-  const nextVy = Math.min(body.vy + config.gravity * dt, config.maxFallSpeed);
+  const nextVy = Math.min(body.vy + config.gravity * rules.gravityScale * dt, config.maxFallSpeed);
   const dy = ((body.vy + nextVy) / 2) * dt;
   body.vy = nextVy;
 

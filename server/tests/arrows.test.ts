@@ -11,8 +11,8 @@ const FLOOR: Platform = { id: "floor", x: 0, y: 800, w: 3000, h: 40, kind: "soli
 const UP = -Math.PI / 2;
 
 function arena(platforms: Platform[] = [FLOOR], spawns: SpawnPoint[] = [{ x: 200, y: 800 }, { x: 2800, y: 800 }]) {
-  const map: MapDefinition = { id: "t", name: "t", width: 3000, height: 900, eliminationY: 880, platforms, spawns };
-  return new ArenaSimulation(map, MOVEMENT, ARROW, { doubleJump: true, sprint: false, speedScale: 1 });
+  const map: MapDefinition = { theme: "castle", id: "t", name: "t", width: 3000, height: 900, eliminationY: 880, platforms, spawns };
+  return new ArenaSimulation(map, MOVEMENT, ARROW, { doubleJump: true, sprint: false, speedScale: 1, gravityScale: 1, wind: 0 });
 }
 
 function armed(simulation: ArenaSimulation, id: number, x: number, y = 800): [Combatant, Arrow] {

@@ -9,6 +9,9 @@ export function seeded(seed: number): () => number {
   return () => (state = (state * 48271) % 2147483647) / 2147483647;
 }
 
+/** Settings that keep the arena as it is, for tests about something else. */
+export const CALM = { impactDestruction: false, timeDestruction: false, events: false } as const;
+
 interface Options {
   teams?: number[];
   random?: () => number;

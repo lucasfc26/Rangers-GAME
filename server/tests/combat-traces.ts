@@ -20,6 +20,8 @@ const SPAWNS = [
 export interface CombatTrace {
   seed: number;
   doubleJump: boolean;
+  gravityScale: number;
+  wind: number;
   /** Per player, run-length encoded input: [buttons, aim, ticks]. */
   inputs: [number, number, number][][];
   /** Every few ticks: [player x, y, chargeTicks]... then [arrow phase, holder, x, y, vx, vy]... */
@@ -41,8 +43,10 @@ export function recordCombat(
 ): CombatTrace {
   const map = MAPS.get(DEFAULT_MAP_ID)!;
   const random = mulberry32(seed);
+  const gravityScale = seed % 5 === 1 ? 0.55 : 1;
+  const wind = [0, 0, 115, 0, -115][seed % 5]!;
   const inputs = Array.from({ length: PLAYERS }, () => randomInputs(random));
-  const simulation = new ArenaSimulation(map, MOVEMENT, ARROW, { doubleJump, sprint: false, speedScale: 1 });
+  const simulation = new ArenaSimulation(map, MOVEMENT, ARROW, { doubleJump, sprint: false, speedScale: 1, gravityScale, wind });
   for (let id = 0; id < PLAYERS; id++) simulation.giveStartingArrow(simulation.addPlayer(id, SPAWNS[id]!));
 
   const cursors = inputs.map(() => ({ run: 0, used: 0 }));
@@ -69,7 +73,7 @@ export function recordCombat(
       ]);
     }
   }
-  return { seed, doubleJump, inputs, samples, events };
+  return { seed, doubleJump, gravityScale, wind, inputs, samples, events };
 }
 
 function randomInputs(random: () => number): [number, number, number][] {

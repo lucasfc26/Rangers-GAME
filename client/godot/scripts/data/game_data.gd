@@ -49,3 +49,11 @@ static func weapons_config() -> Dictionary:
 ## Tuning of a special weapon by its index in the shared list.
 static func weapon_kind(index: int) -> Dictionary:
 	return weapons_config()["kinds"][index]
+
+
+static func terrain_config() -> Dictionary:
+	return read_json("res://data/terrain.json")
+
+
+static func hazards_config() -> Dictionary:
+	return read_json("res://data/hazards.json")

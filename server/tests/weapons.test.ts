@@ -5,7 +5,7 @@ import type { Fighter } from "../src/entities/fighter.ts";
 import type { Match } from "../src/simulation/match.ts";
 import { CratePhase } from "../src/systems/crate-system.ts";
 import { pickWeaponKind, type SpecialWeapon, WeaponPhase } from "../src/weapons/special-weapon.ts";
-import { press, run, seeded, startMatch, types } from "./match-helpers.ts";
+import { CALM, press, run, seeded, startMatch, types } from "./match-helpers.ts";
 
 const kindOf = (id: WeaponId) => WEAPONS.kinds.find((k) => k.id === id)!;
 
@@ -146,7 +146,7 @@ test("weapon odds follow the configured weights", () => {
 
 test("crates follow the schedule, never exceed two and land where players can stand", () => {
   for (const seed of [1, 2, 3, 4]) {
-    const match = startMatch(2, { lives: 20, durationMinutes: 10 }, { random: seeded(seed) });
+    const match = startMatch(2, { ...CALM, lives: 20, durationMinutes: 10 }, { random: seeded(seed) });
     const before = run(match, WEAPONS.crate.firstTicks - 1);
     assert.ok(!types(before).includes("crate_warning"));
     assert.deepEqual(types(run(match, 1)), ["crate_warning"]);

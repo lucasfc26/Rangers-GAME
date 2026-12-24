@@ -1,6 +1,7 @@
 {
   "id": "proving_grounds",
   "name": "Proving Grounds",
+  "theme": "castle",
   "width": 1600,
   "height": 900,
   "eliminationY": 880,

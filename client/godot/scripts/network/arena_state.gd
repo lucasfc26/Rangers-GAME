@@ -111,6 +111,18 @@ class CrateState:
 		]
 
 
+class MeteorState:
+	extends Colyseus.Schema
+
+	static func definition() -> Array:
+		return [
+			Field.new("x", FLOAT32),
+			Field.new("y", FLOAT32),
+			Field.new("slant", FLOAT32),
+			Field.new("ticksLeft", UINT8),
+		]
+
+
 static func definition() -> Array:
 	return [
 		Field.new("protocolVersion", UINT16),
@@ -126,4 +138,13 @@ static func definition() -> Array:
 		Field.new("arrows", ARRAY, ArrowState),
 		Field.new("weapons", MAP, WeaponState),
 		Field.new("crates", MAP, CrateState),
+		Field.new("terrain", STRING),
+		Field.new("stage", UINT8),
+		Field.new("hazard", STRING),
+		Field.new("hazardActive", BOOLEAN),
+		Field.new("hazardTicks", UINT16),
+		Field.new("hazardDirection", INT8),
+		Field.new("gravityScale", FLOAT64),
+		Field.new("wind", FLOAT64),
+		Field.new("meteors", MAP, MeteorState),
 	]

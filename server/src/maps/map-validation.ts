@@ -6,6 +6,7 @@ import {
   type MovementRules,
   type Platform,
   type SpawnPoint,
+  TERRAIN,
 } from "@arrow-chaos/shared";
 import { createPlayerBody } from "../entities/player-body.ts";
 import { overlapsSolid } from "../physics/sweep.ts";
@@ -30,7 +31,7 @@ export function validateMap(map: MapDefinition, config: MovementConfig): string[
       problems.push(`${p.id}: outside the arena`);
     }
     if (p.kind !== "solid" && p.kind !== "oneway") problems.push(`${p.id}: unknown kind`);
-    if (p.material !== "stone" && p.material !== "wood") problems.push(`${p.id}: unknown material`);
+    if (!(p.material in TERRAIN.materials)) problems.push(`${p.id}: unknown material`);
   }
   if (new Set(map.platforms.map((p) => p.y)).size < MIN_VERTICAL_LEVELS) {
     problems.push(`needs at least ${MIN_VERTICAL_LEVELS} vertical levels`);

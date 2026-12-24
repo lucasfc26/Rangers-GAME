@@ -19,6 +19,7 @@ func _ready() -> void:
 	_test_protocol_buttons()
 	_test_movement_matches_server()
 	_test_combat_matches_server()
+	_test_terrain_matches_server()
 	_test_preview_matches_flight()
 	_check(await _test_practice_scene() == true, "the practice scene test ran to the end")
 	for failure: String in _failures:
@@ -66,6 +67,8 @@ func _replay(trace: Dictionary, map: ArenaMap, config: MovementConfig) -> void:
 	var rules := MovementRules.create(
 		trace["rules"]["doubleJump"], trace["rules"]["sprint"], trace["rules"]["speedScale"]
 	)
+	rules.gravity_scale = trace["rules"]["gravityScale"]
+	rules.wind = trace["rules"]["wind"]
 	var simulation := MovementSimulation.new(map, config, rules)
 	var body := PlayerBody.at(map.spawns[int(trace["spawn"])])
 	var samples: Array = trace["samples"]
@@ -116,6 +119,8 @@ func _test_combat_matches_server() -> void:
 
 func _replay_combat(trace: Dictionary, fixture: Dictionary, spawns: Array[Vector2]) -> void:
 	var rules := MovementRules.create(trace["doubleJump"], false)
+	rules.gravity_scale = trace["gravityScale"]
+	rules.wind = trace["wind"]
 	var simulation := ArenaSimulation.new(
 		GameData.arena_map(fixture["mapId"]), GameData.movement_config(), GameData.arrow_config(), rules
 	)
@@ -149,6 +154,18 @@ func _replay_combat(trace: Dictionary, fixture: Dictionary, spawns: Array[Vector
 			if not _check(_nearly_equal(actual, samples[tick / sample_every - 1]), "combat trace %d diverges by tick %d" % [trace["seed"], tick]):
 				return
 	_check(events == trace["events"], "combat trace %d has the server's events" % trace["seed"])
+
+
+## Damaged arenas must collide exactly like the server's.
+func _test_terrain_matches_server() -> void:
+	var fixture := GameData.read_json("res://tests/fixtures/terrain_traces.json")
+	for entry: Dictionary in fixture["cases"]:
+		var map := GameData.arena_map(entry["mapId"])
+		_check(map.cells.size() == str(entry["terrain"]).length(), "%s breaks into the server's pieces" % map.id)
+		map.apply_damage(entry["terrain"])
+		var actual: Array = map.platforms.map(func(p: ArenaMap.Platform) -> Array:
+			return [p.x, p.y, p.w, p.h, "solid" if p.solid else "oneway", p.material])
+		_check(actual == entry["platforms"], "%s collides like the server when damaged" % map.id)
 
 
 ## The preview must end exactly where a real arrow with the same aim and charge ends.

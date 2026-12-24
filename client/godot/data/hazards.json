@@ -1,0 +1,14 @@
+{
+  "firstTicks": 2700,
+  "minIntervalTicks": 1800,
+  "maxIntervalTicks": 3000,
+  "warningTicks": 180,
+  "frequency": { "low": 1.6, "normal": 1, "high": 0.55 },
+  "stageInterval": [1, 0.8, 0.6],
+  "earthquake": { "activeTicks": 240, "pulseEveryTicks": 40, "cellsPerPulse": 3, "damage": 5, "hop": 210 },
+  "meteors": { "count": 7, "everyTicks": 42, "fallTicks": 75, "blastRadius": 85, "terrainRadius": 60, "damage": 9, "knockback": 470 },
+  "collapse": { "activeTicks": 30 },
+  "wind": { "activeTicks": 480, "speed": 115 },
+  "crates": { "activeTicks": 60, "count": 3 },
+  "gravity": { "activeTicks": 540, "scale": 0.55 }
+}

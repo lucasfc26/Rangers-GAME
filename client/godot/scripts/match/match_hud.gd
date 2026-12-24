@@ -15,6 +15,7 @@ var _center: Label
 var _notice: Label
 var _clock: Label
 var _latency: Label
+var _warning := HazardBanner.new()
 var _menu: PanelContainer
 var _results := ResultsPanel.new()
 var _center_time := 0.0
@@ -48,6 +49,7 @@ func _ready() -> void:
 	_feed.position = Vector2(1180, 74)
 	_feed.custom_minimum_size.x = 408
 	_root.add_child(_feed)
+	_root.add_child(_warning)
 	_results.hide()
 	_results.leave_requested.connect(leave_requested.emit)
 	_root.add_child(_results)
@@ -73,6 +75,7 @@ func show_state(
 	_show_plaques(state, me, holders, color_of)
 	if state.phase == "countdown":
 		_center.text = str(ceili(state.countdown / 60.0))
+		_center.add_theme_font_size_override(&"font_size", 130)
 	elif state.phase == "playing" and phase == "countdown":
 		announce(tr("match.go"), 0.8)
 	elif state.phase == "results" and phase != "results":
@@ -82,6 +85,7 @@ func show_state(
 	_results.visible = state.phase == "results"
 	_results.set_host(is_host)
 	phase = state.phase
+	_warning.show_state(state)
 
 	if not _online:
 		_notice.text = tr("match.reconnecting")
@@ -112,6 +116,7 @@ func _show_plaques(state: ArenaState, me: ArenaState.PlayerState, holders: Dicti
 ## Large text in the middle of the screen for a moment.
 func announce(text: String, seconds: float = 2.0) -> void:
 	_center.text = text
+	_center.add_theme_font_size_override(&"font_size", 130 if text.length() < 8 else 64)
 	_center_time = seconds
 
 
@@ -127,6 +132,14 @@ func announce_elimination(event: Dictionary) -> void:
 		_feed.add_line(tr("feed.knocked_off") % [attacker, victim])
 	else:
 		_feed.add_line(tr("feed.eliminated") % [attacker, victim, tr("weapon.%s" % cause)])
+
+
+func warn(kind: String) -> void:
+	_warning.warn(kind)
+
+
+func announce_stage(stage: int) -> void:
+	announce(tr("stage.%d" % stage), 2.2)
 
 
 func show_latency(rtt_ms: float) -> void:

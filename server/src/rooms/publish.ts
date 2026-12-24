@@ -2,7 +2,7 @@ import { Button, WEAPONS } from "@arrow-chaos/shared";
 import type { Fighter } from "../entities/fighter.ts";
 import type { Match } from "../simulation/match.ts";
 import { type SpecialWeapon, WeaponPhase } from "../weapons/special-weapon.ts";
-import { type ArenaState, ArrowState, CrateState, type PlayerState, WeaponState } from "./arena-state.ts";
+import { type ArenaState, ArrowState, CrateState, MeteorState, type PlayerState, WeaponState } from "./arena-state.ts";
 
 /** Copies one fighter into the synchronized state. Unchanged fields cost no bandwidth. */
 export function publishFighter(match: Match, fighter: Fighter, state: PlayerState): void {
@@ -80,5 +80,23 @@ export function publishItems(match: Match, state: ArenaState): void {
     to.phase = from.phase;
     to.x = from.x;
     to.y = from.y;
+  });
+}
+
+export function publishEnvironment(match: Match, state: ArenaState): void {
+  state.terrain = match.terrain.describe();
+  state.stage = match.terrain.stage;
+  const hazard = match.hazards.current;
+  state.hazard = hazard?.kind ?? "";
+  state.hazardActive = hazard?.active ?? false;
+  state.hazardTicks = hazard?.ticks ?? 0;
+  state.hazardDirection = hazard?.direction ?? 0;
+  state.gravityScale = match.arena.rules.gravityScale;
+  state.wind = match.arena.rules.wind;
+  publishMap(match.hazards.meteors, state.meteors, () => new MeteorState(), (from, to) => {
+    to.x = from.targetX;
+    to.y = from.targetY;
+    to.slant = from.slant;
+    to.ticksLeft = from.ticksLeft;
   });
 }

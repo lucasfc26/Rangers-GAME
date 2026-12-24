@@ -5,6 +5,7 @@ import type { Fighter } from "../src/entities/fighter.ts";
 import { MAPS } from "../src/maps/map-registry.ts";
 import { Match } from "../src/simulation/match.ts";
 import { ArrowPhase } from "../src/weapons/arrow.ts";
+import { CALM } from "./match-helpers.ts";
 
 const map = MAPS.get("proving_grounds")!;
 
@@ -147,16 +148,16 @@ test("teammates are safe unless friendly fire is on, and win together", () => {
 
 test("when time runs out the most lives win, or everyone drops to one life", () => {
   const minute = 60 * MOVEMENT.tickRate;
-  const byLives = start(3, { durationMinutes: 1, timeUp: "most_lives" });
+  const byLives = start(3, { ...CALM, durationMinutes: 1, timeUp: "most_lives" });
   byLives.fighters[1]!.lives = 9;
   run(byLives, minute + 1);
   assert.deepEqual(byLives.results?.winners, [1]);
 
-  const tie = start(3, { durationMinutes: 1, timeUp: "most_lives" });
+  const tie = start(3, { ...CALM, durationMinutes: 1, timeUp: "most_lives" });
   run(tie, minute + 1);
   assert.deepEqual(tie.results?.winners, []);
 
-  const overtime = start(2, { durationMinutes: 1 });
+  const overtime = start(2, { ...CALM, durationMinutes: 1 });
   assert.ok(types(run(overtime, minute + 1)).includes("overtime"));
   assert.ok(overtime.overtime && overtime.fighters.every((f) => f.lives === 1));
   run(overtime, MATCH.combat.overtimeSeconds * MOVEMENT.tickRate + 1);

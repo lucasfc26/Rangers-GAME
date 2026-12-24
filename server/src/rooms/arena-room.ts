@@ -18,7 +18,7 @@ import { InputQueue } from "../networking/input-queue.ts";
 import { Match } from "../simulation/match.ts";
 import { ArenaState, PlayerState } from "./arena-state.ts";
 import { parseProfile } from "./player-profile.ts";
-import { publishArrows, publishFighter, publishItems } from "./publish.ts";
+import { publishArrows, publishEnvironment, publishFighter, publishItems } from "./publish.ts";
 import { createRoomCode } from "./room-code.ts";
 
 interface Member {
@@ -228,6 +228,7 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     this.state.arrows.clear();
     this.state.weapons.clear();
     this.state.crates.clear();
+    this.state.meteors.clear();
     for (const { state } of this.#members.values()) {
       state.inMatch = false;
       state.alive = false;
@@ -274,6 +275,7 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     }
     publishArrows(match, this.state);
     publishItems(match, this.state);
+    publishEnvironment(match, this.state);
     this.state.elapsed = match.elapsedSeconds;
     this.state.overtime = match.overtime;
   }

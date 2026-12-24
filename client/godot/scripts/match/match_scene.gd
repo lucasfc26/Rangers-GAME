@@ -17,7 +17,12 @@ var _arrows_view := ArrowsView.new()
 var _items := ItemsView.new()
 var _preview := AimPreview.new()
 var _throw_preview := AimPreview.new()
+## Everything that shakes with the ground.
+var _world := Node2D.new()
+var _hazards := HazardView.new()
 var _map: ArenaMap
+var _rules: MovementRules
+var _terrain := ""
 var _puffs := PuffLayer.new()
 var _hud := MatchHud.new()
 
@@ -25,8 +30,11 @@ var _hud := MatchHud.new()
 func _ready() -> void:
 	PlayerInput.register_actions()
 	Engine.physics_ticks_per_second = int(GameData.movement_config().tick_rate)
-	for child: Node in [ArenaBackdrop.new(), _arena, _items, _arrows_view, _players, _puffs, _preview, _throw_preview, _hud]:
-		add_child(child)
+	add_child(ArenaBackdrop.new())
+	for child: Node in [_arena, _items, _arrows_view, _players, _hazards, _puffs, _preview, _throw_preview]:
+		_world.add_child(child)
+	add_child(_world)
+	add_child(_hud)
 	_preview.hide()
 	_throw_preview.hide()
 	_hud.leave_requested.connect(_leave)
@@ -46,6 +54,8 @@ func _start_round() -> void:
 	_map = map
 	_items.clear()
 	var rules := MovementRules.create(settings["doubleJump"], settings["sprint"], float(settings["speedScale"]) / 100.0)
+	_rules = rules
+	_terrain = ""
 	_teams = settings["mode"] == "team_battle"
 	predictor.restart(MovementSimulation.new(map, GameData.movement_config(), rules))
 	arrows = OnlineArrows.new(map, rules, Net.me().slot, predictor.body)
@@ -67,6 +77,7 @@ func _on_state_changed() -> void:
 	if state.phase == "countdown" and _hud.phase == "results":
 		_start_round()
 	_clock.observe(state.tick)
+	_apply_environment(state)
 	var holders := {}
 	for arrow: ArenaState.ArrowState in state.arrows:
 		holders[int(arrow.holder)] = true
@@ -91,6 +102,19 @@ func _on_state_changed() -> void:
 	arrows.receive(state, me, predictor.pending_buttons())
 	_items.receive(state, int(me.slot))
 	_hud.show_state(state, me, Net.is_host(), holders, color_of)
+
+
+## The ground, gravity and wind the server simulates with, needed before replaying inputs.
+func _apply_environment(state: ArenaState) -> void:
+	_rules.gravity_scale = state.gravityScale
+	_rules.wind = state.wind
+	_hazards.receive(state)
+	var looks: String = state.terrain
+	if looks == _terrain or looks.length() != _map.cells.size():
+		return
+	_terrain = looks
+	_map.apply_damage(looks)
+	_arena.show_damage(looks)
 
 
 func color_of(player: ArenaState.PlayerState) -> Color:
@@ -143,6 +167,7 @@ func _process(delta: float) -> void:
 	if _throw_preview.visible:
 		var from := predictor.body.feet() + Vector2(0, -34)
 		_throw_preview.show_shot(ItemsView.preview(_map, int(me.weapon) - 1, from, predictor.body.aim))
+	_world.position = _hazards.shake_offset()
 	_hud.show_latency(Net.rtt_ms)
 
 
@@ -173,10 +198,25 @@ func _show_event(event: Dictionary) -> void:
 		"block":
 			_puffs.ring(at)
 		"boom":
-			for i: int in 6:
-				_puffs.burst(at + Vector2.from_angle(TAU * i / 6.0) * 60.0)
-		"shatter", "crate_open":
+			_puffs.explosion(at, 90.0)
+			_hazards.shake(9.0)
+		"shatter":
 			_puffs.burst(at)
+			_puffs.debris(at, WeaponArt.STEEL, 5)
+		"crate_open":
+			_puffs.debris(at + Vector2(0, -20), WeaponArt.WOOD, 9)
+			_puffs.ring(at)
+		"crack":
+			_puffs.debris(at, _arena.theme_colors().material_color(event["what"]), 2, 12.0, 90.0)
+		"break":
+			_puffs.debris(at, _arena.theme_colors().material_color(event["what"]), 6)
+			_puffs.dust(at, 0.7)
+		"quake":
+			_hazards.shake(12.0)
+		"hazard_warning":
+			_hud.warn(event["what"])
+		"stage":
+			_hud.announce_stage(int(str(event["what"])))
 		"clang", "crate_land":
 			_puffs.dust(at, 0.8)
 		"pickup", "returned":

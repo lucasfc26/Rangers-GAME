@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 – 2026-12-24
+
+- Platforms are made of pieces of about 40 px that crack, break, leave holes and collapse. Collision follows on both sides (`cells.ts` / `terrain_layout.gd`, compared by fixtures).
+- Materials: wood, stone, fragile. Durability set by the host.
+- Three stages over the match length; at least seven pieces are always left by decay and events.
+- Events with a three-second warning: earthquake, meteor shower, collapse, strong wind, crate rain, low gravity. Crate rain may exceed the usual limit of two crates.
+- Modes Chaos and Survival. Both force events and decay on, whatever the lobby settings say.
+- Wind and gravity are part of the shared movement and arrow rules. Crouching braces against wind.
+- Protocol 6.
+
 ## 0.5.0 – 2026-12-24
 
 - Seven special weapons in their own slot: hammer, dagger, sword, axe, bomb, boomerang, spear. Hold to aim, release to throw, discard to swap.

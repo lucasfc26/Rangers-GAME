@@ -8,9 +8,11 @@
   "resultsSeconds": 60,
   "reconnectionSeconds": 30,
   "modes": {
-    "last_standing": { "crateInterval": 1 },
-    "team_battle": { "crateInterval": 1 },
-    "sudden_death": { "crateInterval": 1 }
+    "last_standing": { "crateInterval": 1, "eventInterval": 1, "decayRate": 1, "forceEnvironment": false },
+    "team_battle": { "crateInterval": 1, "eventInterval": 1, "decayRate": 1, "forceEnvironment": false },
+    "sudden_death": { "crateInterval": 1, "eventInterval": 1, "decayRate": 1, "forceEnvironment": false },
+    "chaos": { "crateInterval": 0.45, "eventInterval": 0.4, "decayRate": 1.6, "forceEnvironment": true },
+    "survival": { "crateInterval": 2, "eventInterval": 0.55, "decayRate": 1.35, "forceEnvironment": true }
   },
   "teamColors": ["#3f7fe0", "#e0483f"],
   "combat": {
@@ -21,7 +23,7 @@
   },
   "settings": [
     { "key": "maxPlayers", "group": "general", "type": "int", "min": 2, "max": 8, "step": 1, "default": 8 },
-    { "key": "mode", "group": "general", "type": "enum", "options": ["last_standing", "team_battle", "sudden_death"], "default": "last_standing" },
+    { "key": "mode", "group": "general", "type": "enum", "options": ["last_standing", "team_battle", "sudden_death", "chaos", "survival"], "default": "last_standing" },
     { "key": "map", "group": "general", "type": "enum", "options": ["proving_grounds"], "default": "proving_grounds" },
     { "key": "lives", "group": "combat", "type": "int", "min": 1, "max": 20, "step": 1, "default": 5 },
     { "key": "invulnerabilityMs", "group": "combat", "type": "int", "min": 0, "max": 2000, "step": 100, "default": 600 },
@@ -31,6 +33,11 @@
     { "key": "speedScale", "group": "movement", "type": "int", "min": 80, "max": 130, "step": 10, "default": 100 },
     { "key": "specialWeapons", "group": "weapons", "type": "bool", "default": true },
     { "key": "crateFrequency", "group": "weapons", "type": "enum", "options": ["low", "normal", "high"], "default": "normal" },
+    { "key": "impactDestruction", "group": "environment", "type": "bool", "default": true },
+    { "key": "timeDestruction", "group": "environment", "type": "bool", "default": true },
+    { "key": "durability", "group": "environment", "type": "int", "min": 50, "max": 300, "step": 25, "default": 100 },
+    { "key": "events", "group": "environment", "type": "bool", "default": true },
+    { "key": "eventFrequency", "group": "environment", "type": "enum", "options": ["low", "normal", "high"], "default": "normal" },
     { "key": "durationMinutes", "group": "match", "type": "int", "min": 1, "max": 10, "step": 1, "default": 5 },
     { "key": "timeUp", "group": "match", "type": "enum", "options": ["sudden_death", "most_lives"], "default": "sudden_death" },
     { "key": "allowSpectators", "group": "match", "type": "bool", "default": true }

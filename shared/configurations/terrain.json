@@ -1,0 +1,15 @@
+{
+  "cellSize": 40,
+  "materials": {
+    "wood": { "durability": 4, "projectile": 1, "heavy": 1, "blast": 1, "collapseBelow": 0.35 },
+    "stone": { "durability": 14, "projectile": 0, "heavy": 0.3, "blast": 1, "collapseBelow": 0.2 },
+    "fragile": { "durability": 2, "projectile": 1, "heavy": 1, "blast": 1, "collapseBelow": 0.35 }
+  },
+  "contactTicksPerDamage": 22,
+  "crumbleTicks": 90,
+  "stages": { "unstableAt": 0.3, "collapseAt": 0.65 },
+  "targets": { "unstable": 0.72, "end": 0.16 },
+  "decayEveryTicks": 100,
+  "maxFallingAtOnce": 4,
+  "refugeCells": 7
+}

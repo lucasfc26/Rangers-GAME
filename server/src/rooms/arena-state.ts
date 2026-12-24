@@ -89,6 +89,18 @@ export const CrateState = schema(
 );
 export type CrateState = SchemaType<typeof CrateState>;
 
+export const MeteorState = schema(
+  {
+    /** Where it strikes. */
+    x: t.float32(),
+    y: t.float32(),
+    slant: t.float32(),
+    ticksLeft: t.uint8(),
+  },
+  "MeteorState",
+);
+export type MeteorState = SchemaType<typeof MeteorState>;
+
 export const ArenaState = schema(
   {
     protocolVersion: t.uint16(),
@@ -110,6 +122,19 @@ export const ArenaState = schema(
     arrows: t.array(ArrowState),
     weapons: t.map(WeaponState),
     crates: t.map(CrateState),
+    /** One digit per platform piece, see CellState. */
+    terrain: t.string(),
+    /** 0 stable, 1 unstable, 2 collapse. */
+    stage: t.uint8(),
+    /** Current event, or empty. */
+    hazard: t.string(),
+    /** False while the event is only announced. */
+    hazardActive: t.boolean(),
+    hazardTicks: t.uint16(),
+    hazardDirection: t.int8(),
+    gravityScale: t.float64(),
+    wind: t.float64(),
+    meteors: t.map(MeteorState),
   },
   "ArenaState",
 );

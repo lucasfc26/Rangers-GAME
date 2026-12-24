@@ -10,6 +10,8 @@ import {
 import { createFighter, type Fighter, type MatchEntrant } from "../entities/fighter.ts";
 import { type ArenaEvent, ArenaEventType, ArenaSimulation } from "./arena-simulation.ts";
 import { CrateSystem } from "../systems/crate-system.ts";
+import { HazardSystem } from "../systems/hazard-system.ts";
+import { TerrainSystem } from "../systems/terrain-system.ts";
 import { WeaponSystem } from "../systems/weapon-system.ts";
 import type { Hit, MatchContext } from "./match-context.ts";
 import { leadingSides, rankPlayers, sidesOf } from "./standings.ts";
@@ -23,6 +25,8 @@ export class Match {
   readonly settings: MatchSettings;
   readonly weapons: WeaponSystem;
   readonly crates: CrateSystem;
+  readonly terrain: TerrainSystem;
+  readonly hazards: HazardSystem;
   #tick = 0;
   #overtime = false;
   #results: MatchResults | null = null;
@@ -34,6 +38,8 @@ export class Match {
       doubleJump: settings.doubleJump,
       sprint: settings.sprint,
       speedScale: settings.speedScale / 100,
+      gravityScale: 1,
+      wind: 0,
     });
     const lives = settings.mode === "sudden_death" ? 1 : settings.lives;
     this.fighters = entrants.map((entrant, i) => {
@@ -49,8 +55,10 @@ export class Match {
       hurt: (hit) => this.#hurt(hit),
       emit: (...event) => this.#emit(...event),
     };
-    this.weapons = new WeaponSystem(context);
+    this.terrain = new TerrainSystem(context, map);
+    this.weapons = new WeaponSystem(context, this.terrain);
     this.crates = new CrateSystem(context, this.weapons);
+    this.hazards = new HazardSystem(context, this.terrain, this.crates);
   }
 
   get elapsedSeconds(): number {
@@ -87,6 +95,8 @@ export class Match {
     for (const event of this.arena.step()) this.#handleArenaEvent(event);
     this.crates.step();
     this.weapons.step();
+    this.hazards.step();
+    this.terrain.step();
     this.#handleFalls();
     this.#checkEnd();
     const events = this.#events;
@@ -108,6 +118,7 @@ export class Match {
         break;
       case ArenaEventType.struckPlatform:
         this.#emit("thud", arrow.x, arrow.y, { what: event.material });
+        this.terrain.strike(arrow.x, arrow.y, 1, "projectile");
         break;
       case ArenaEventType.struckPlayer: {
         const direction = arrow.angle === 0 ? 1 : -1;

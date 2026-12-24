@@ -15,6 +15,9 @@ class StagedRoom extends ArenaRoom {
     });
     match.crates.announce();
     match.crates.announce();
+    match.hazards.start("meteors");
+    for (const cell of match.terrain.cells) if (cell.column % 4 === 1 && cell.row === 0) match.terrain.damage(cell, 3, "blast");
+    for (const cell of match.terrain.cells.filter((c) => c.platform === 14).slice(0, 2)) match.terrain.crumble(cell, 240);
     return match;
   }
 }
