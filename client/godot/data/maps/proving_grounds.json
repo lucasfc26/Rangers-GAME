@@ -1,0 +1,34 @@
+{
+  "id": "proving_grounds",
+  "name": "Proving Grounds",
+  "width": 1600,
+  "height": 900,
+  "eliminationY": 880,
+  "platforms": [
+    { "id": "ground_left", "x": 80, "y": 760, "w": 460, "h": 80, "kind": "solid", "material": "stone" },
+    { "id": "ground_right", "x": 1060, "y": 760, "w": 460, "h": 80, "kind": "solid", "material": "stone" },
+    { "id": "ground_center", "x": 680, "y": 760, "w": 240, "h": 60, "kind": "solid", "material": "stone" },
+    { "id": "step_left", "x": 230, "y": 670, "w": 90, "h": 90, "kind": "solid", "material": "stone" },
+    { "id": "step_right", "x": 1280, "y": 670, "w": 90, "h": 90, "kind": "solid", "material": "stone" },
+    { "id": "bridge_left", "x": 370, "y": 590, "w": 270, "h": 24, "kind": "oneway", "material": "wood" },
+    { "id": "bridge_right", "x": 960, "y": 590, "w": 270, "h": 24, "kind": "oneway", "material": "wood" },
+    { "id": "keep_center", "x": 710, "y": 510, "w": 180, "h": 44, "kind": "solid", "material": "stone" },
+    { "id": "ledge_left", "x": 60, "y": 580, "w": 150, "h": 24, "kind": "oneway", "material": "wood" },
+    { "id": "ledge_right", "x": 1390, "y": 580, "w": 150, "h": 24, "kind": "oneway", "material": "wood" },
+    { "id": "tower_left", "x": 260, "y": 490, "w": 160, "h": 24, "kind": "oneway", "material": "wood" },
+    { "id": "tower_right", "x": 1180, "y": 490, "w": 160, "h": 24, "kind": "oneway", "material": "wood" },
+    { "id": "roost_left", "x": 480, "y": 420, "w": 160, "h": 24, "kind": "oneway", "material": "wood" },
+    { "id": "roost_right", "x": 960, "y": 420, "w": 160, "h": 24, "kind": "oneway", "material": "wood" },
+    { "id": "crown", "x": 690, "y": 340, "w": 220, "h": 24, "kind": "oneway", "material": "wood" }
+  ],
+  "spawns": [
+    { "x": 130, "y": 760 },
+    { "x": 1470, "y": 760 },
+    { "x": 800, "y": 510 },
+    { "x": 800, "y": 760 },
+    { "x": 340, "y": 490 },
+    { "x": 1260, "y": 490 },
+    { "x": 490, "y": 760 },
+    { "x": 1110, "y": 760 }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "arrow-chaos",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "shared",
+    "server"
+  ],
+  "scripts": {
+    "play": "node tools/godot.mjs",
+    "editor": "node tools/godot.mjs --editor",
+    "server": "npm run dev -w @arrow-chaos/server",
+    "sync": "node tools/sync-client-data.ts",
+    "test": "node tools/check-all.mjs",
+    "test:server": "npm test -w @arrow-chaos/server",
+    "test:client": "node tools/godot.mjs --headless --fixed-fps 60 --script res://tests/run_tests.gd",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
+  }
+}

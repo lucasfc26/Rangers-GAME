@@ -1,0 +1,14 @@
+{
+  "tickRate": 60,
+  "hitbox": { "width": 36, "standHeight": 56, "crouchHeight": 36 },
+  "horizontalSpeed": 240,
+  "acceleration": 1500,
+  "airControl": 0.75,
+  "crouchSpeedMultiplier": 0.5,
+  "sprintSpeedMultiplier": 1.4,
+  "jumpVelocity": 520,
+  "gravity": 1300,
+  "maxFallSpeed": 850,
+  "coyoteTicks": 5,
+  "jumpBufferTicks": 6
+}

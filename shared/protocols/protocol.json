@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "rooms": { "arena": "arena" },
+  "messages": { "input": "input" },
+  "buttons": { "left": 1, "right": 2, "jump": 4, "crouch": 8, "sprint": 16, "attack": 32, "interact": 64 },
+  "limits": { "minPlayers": 2, "maxPlayers": 8, "maxQueuedInputs": 8, "maxMessagesPerSecond": 180 },
+  "patchRateHz": 20
+}

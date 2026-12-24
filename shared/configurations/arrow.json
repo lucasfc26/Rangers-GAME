@@ -1,0 +1,12 @@
+{
+  "maxChargeTicks": 72,
+  "minSpeed": 350,
+  "maxSpeed": 850,
+  "gravity": 700,
+  "launchHeightFactor": 0.6,
+  "hitPadding": 4,
+  "shooterGraceTicks": 20,
+  "pickupReach": 28,
+  "pickupBufferTicks": 6,
+  "returnTicks": 180
+}
