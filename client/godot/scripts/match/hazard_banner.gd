@@ -62,5 +62,5 @@ func _draw() -> void:
 func _draw_icon(at: Vector2) -> void:
 	var triangle := PackedVector2Array([at + Vector2(0, -19), at + Vector2(20, 15), at + Vector2(-20, 15)])
 	CartoonDraw.shape(self, triangle, Color("fff6e4"), 3.5)
-	draw_line(at + Vector2(0, -7), at + Vector2(0, 4), CartoonDraw.INK, 5.0, true)
-	draw_circle(at + Vector2(0, 10), 2.8, CartoonDraw.INK, true, -1.0, true)
+	draw_line(at + Vector2(0, -7), at + Vector2(0, 4), CartoonDraw.INK, 5.0)
+	CartoonDraw.disc(self, at + Vector2(0, 10), 2.8, CartoonDraw.INK)

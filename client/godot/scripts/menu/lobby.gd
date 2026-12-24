@@ -71,6 +71,7 @@ func _build_seats() -> Control:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(_status)
+	column.add_child(UiKit.banner(tr("lobby.controls"), 16))
 
 	var actions := HBoxContainer.new()
 	actions.add_child(UiKit.tint(UiKit.button(tr("lobby.leave"), _leave), UiKit.RED))

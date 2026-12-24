@@ -23,6 +23,8 @@ import { parseProfile } from "./player-profile.ts";
 import { publishArrows, publishEnvironment, publishFighter, publishItems } from "./publish.ts";
 import { createRoomCode } from "./room-code.ts";
 
+const TICKS_PER_PATCH = Math.round(MOVEMENT.tickRate / PATCH_RATE_HZ);
+
 interface Member {
   /** Null for guests without an account. */
   accountId: string | null;
@@ -46,7 +48,6 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
   static store: Store | null = null;
 
   override maxClients = LIMITS.maxPlayers;
-  override patchRate = 1000 / PATCH_RATE_HZ;
   override maxMessagesPerSecond = LIMITS.maxMessagesPerSecond;
   override state = new ArenaState();
 
@@ -96,6 +97,9 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
       if (this.#isHost(client) && this.state.phase === "results") this.#returnToLobby();
     });
     this.setFixedTimestep(() => this.#step(), MOVEMENT.tickRate);
+    // #step sends the updates: their own timer drifts, and on Windows it only fires every 46 ms.
+    // Must come after setFixedTimestep, or Colyseus starts a second clock that starves the first.
+    this.patchRate = null;
   }
 
   /** An account is optional: an unknown token or a database problem never keeps anyone from playing. */
@@ -267,6 +271,7 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
 
   #step(): void {
     this.state.tick += 1;
+    if (this.state.tick % TICKS_PER_PATCH === 0) this.broadcastPatch();
     // Inputs are consumed in every phase so none pile up while nobody can move.
     for (const { state, inputs } of this.#members.values()) {
       const input = inputs.next();

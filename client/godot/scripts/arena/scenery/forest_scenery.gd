@@ -37,30 +37,30 @@ func _trunk(c: CanvasItem, x: float, width: float, color: Color, detail: float) 
 	]), color.darkened(0.14))
 	for i: int in 6:
 		var y := 90.0 + i * 105.0
-		c.draw_arc(Vector2(x - width * 0.12, y), width * 0.2, 0.3, PI * 1.2, 10, color.darkened(0.2), 3.0, true)
+		c.draw_arc(Vector2(x - width * 0.12, y), width * 0.2, 0.3, PI * 1.2, 10, color.darkened(0.2), 3.0)
 	for i: int in 2:
 		var knot := Vector2(x - width * 0.05, 250.0 + 240.0 * i)
-		c.draw_circle(knot, width * 0.16, color.darkened(0.3), true, -1.0, true)
+		c.draw_circle(knot, width * 0.16, color.darkened(0.3))
 	for side: float in [-1.0, 1.0]:
 		var root := Vector2(x + side * width * 0.4, 230.0 + side * 60.0)
-		c.draw_polyline(PackedVector2Array([root, root + Vector2(side * 60, -46), root + Vector2(side * 128, -62)]), color, width * 0.2, true)
+		c.draw_polyline(PackedVector2Array([root, root + Vector2(side * 60, -46), root + Vector2(side * 128, -62)]), color, width * 0.2)
 		for i: int in 5:
-			c.draw_circle(root + Vector2(side * (96.0 + 26.0 * hash_at(i, int(x))), -70.0 + 34.0 * hash_at(i, 9)), 24.0 + 9.0 * hash_at(i, 2), Color("5fae7a"), true, -1.0, true)
+			c.draw_circle(root + Vector2(side * (96.0 + 26.0 * hash_at(i, int(x))), -70.0 + 34.0 * hash_at(i, 9)), 24.0 + 9.0 * hash_at(i, 2), Color("5fae7a"))
 
 
 func _canopy(c: CanvasItem, base: float, size: float, color: Color, salt: int) -> void:
 	for i: int in 30:
 		var at := Vector2(i * 56.0 - 10.0, base * hash_at(i, salt) - 6.0)
-		c.draw_circle(at, size * (0.7 + 0.5 * hash_at(i, salt + 1)), color.darkened(0.08 * hash_at(i, salt + 2)), true, -1.0, true)
+		c.draw_circle(at, size * (0.7 + 0.5 * hash_at(i, salt + 1)), color.darkened(0.08 * hash_at(i, salt + 2)))
 	for i: int in 16:
 		var x := i * 104.0 + 40.0 * hash_at(i, salt + 4)
 		var length := 90.0 + 110.0 * hash_at(i, salt + 5)
 		var vine := PackedVector2Array()
 		for step: int in 7:
 			vine.append(Vector2(x + 7.0 * sin(step * 1.1 + i), base * 0.6 + length * step / 6.0))
-		c.draw_polyline(vine, color.darkened(0.14), 4.0, true)
+		c.draw_polyline(vine, color.darkened(0.14), 4.0)
 		for step: int in range(1, 7):
-			c.draw_circle(vine[step] + Vector2(5 if step % 2 == 0 else -5, 0), 5.0, color.lightened(0.08), true, -1.0, true)
+			c.draw_circle(vine[step] + Vector2(5 if step % 2 == 0 else -5, 0), 5.0, color.lightened(0.08))
 
 
 func _mushroom(c: CanvasItem, foot: Vector2, size: float) -> void:
@@ -71,7 +71,7 @@ func _mushroom(c: CanvasItem, foot: Vector2, size: float) -> void:
 		cap.append(foot + (Vector2(0, -30) + Vector2.from_angle(PI + PI * i / 12.0) * Vector2(28, 26)) * size)
 	c.draw_colored_polygon(cap, Color("5fd0c4"))
 	for spot: Vector2 in [Vector2(-12, -38), Vector2(3, -46), Vector2(14, -36)]:
-		c.draw_circle(foot + spot * size, 3.6 * size, Color("dffcf2"), true, -1.0, true)
+		c.draw_circle(foot + spot * size, 3.6 * size, Color("dffcf2"))
 
 
 func _fern(c: CanvasItem, foot: Vector2, height: float, color: Color) -> void:
@@ -86,8 +86,8 @@ func draw_moving(c: CanvasItem, clock: float) -> void:
 	for i: int in 28:
 		var at := Vector2(hash_at(i) * 1600.0 + 40.0 * sin(clock * 0.5 + i), 180.0 + hash_at(i, 1) * 640.0 + 26.0 * sin(clock * 0.8 + i * 2.0))
 		var pulse := 0.5 + 0.5 * sin(clock * 2.4 + i * 1.9)
-		c.draw_circle(at, 9.0, Color(1.0, 1.0, 0.6, 0.2 * pulse), true, -1.0, true)
-		c.draw_circle(at, 3.2, Color(1.0, 1.0, 0.75, 0.9 * pulse), true, -1.0, true)
+		c.draw_circle(at, 9.0, Color(1.0, 1.0, 0.6, 0.2 * pulse))
+		c.draw_circle(at, 3.2, Color(1.0, 1.0, 0.75, 0.9 * pulse))
 	for i: int in 14:
 		var fall := fposmod(hash_at(i, 2) * 960.0 + clock * (22.0 + 12.0 * hash_at(i, 3)), 960.0) - 30.0
 		var at := Vector2(hash_at(i, 4) * 1600.0 + 34.0 * sin(clock * 0.9 + i), fall)

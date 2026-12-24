@@ -48,12 +48,12 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var fill := UiKit.PARCHMENT.lerp(Color("ff9c8a"), _flash)
 	draw_style_box(UiKit.box(Color(fill, 0.92), UiKit.GOLD if _is_me else _border, 12, 3, 0), Rect2(Vector2.ZERO, SIZE))
-	draw_circle(Vector2(18, 18), 9.0, UiKit.INK, true, -1.0, true)
-	draw_circle(Vector2(18, 18), 6.5, _color, true, -1.0, true)
+	CartoonDraw.disc(self, Vector2(18, 18), 9.0, UiKit.INK)
+	CartoonDraw.disc(self, Vector2(18, 18), 6.5, _color)
 	var font := UiKit.theme().default_font
 	draw_string(font, Vector2(33, 24), _name, HORIZONTAL_ALIGNMENT_LEFT, 104, 15, UiKit.INK)
 	if not _alive:
-		draw_line(Vector2(12, 40), Vector2(SIZE.x - 12, 40), UiKit.RED, 4.0, true)
+		draw_line(Vector2(12, 40), Vector2(SIZE.x - 12, 40), UiKit.RED, 4.0)
 		return
 	if _max_lives <= MAX_HEARTS:
 		for i: int in _max_lives:

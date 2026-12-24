@@ -6,9 +6,9 @@ extends Scenery
 func draw_still(c: CanvasItem) -> void:
 	gradient(c, [Color("2f7edb"), Color("6cb8f0"), Color("bfe6fb"), Color("fdeed8")])
 	glow(c, Vector2(320, 170), 300.0, Color(1.0, 0.98, 0.8, 0.7))
-	c.draw_circle(Vector2(320, 170), 58.0, Color("fffbe0"), true, -1.0, true)
+	c.draw_circle(Vector2(320, 170), 58.0, Color("fffbe0"))
 	for i: int in 3:
-		c.draw_arc(Vector2(1180, 760), 560.0 - 16.0 * i, PI * 1.12, PI * 1.72, 60, Color([Color("ff9a9a"), Color("ffe08a"), Color("9ae0b8")][i], 0.38), 16.0, true)
+		c.draw_arc(Vector2(1180, 760), 560.0 - 16.0 * i, PI * 1.12, PI * 1.72, 60, Color([Color("ff9a9a"), Color("ffe08a"), Color("9ae0b8")][i], 0.38), 16.0)
 	_island(c, Vector2(1290, 250), 0.62, Color("a9cfe8"))
 	_island(c, Vector2(220, 420), 0.72, Color("9cc6e4"))
 	_island(c, Vector2(800, 300), 1.0, Color("86b6dc"))
@@ -45,10 +45,10 @@ func draw_moving(c: CanvasItem, clock: float) -> void:
 	for i: int in 4:
 		var at := Vector2(drift(clock, 46.0, i * 74.0), 330.0 + 30.0 * sin(i * 3.0) + 14.0 * sin(clock * 0.8 + i))
 		var flap := 7.0 * sin(clock * 6.0 + i * 1.4)
-		c.draw_polyline(PackedVector2Array([at + Vector2(-13, -flap), at + Vector2(-5, -2), at, at + Vector2(5, -2), at + Vector2(13, -flap)]), Color("fdfdff"), 4.0, true)
+		c.draw_polyline(PackedVector2Array([at + Vector2(-13, -flap), at + Vector2(-5, -2), at, at + Vector2(5, -2), at + Vector2(13, -flap)]), Color("fdfdff"), 4.0)
 	for layer: int in 3:
 		var tone := Color(1, 1, 1, 0.75 + 0.1 * layer).lerp(Color("cfe6f7"), 0.5 - 0.25 * layer)
 		for i: int in 15:
 			var x := drift(clock, 6.0 + 5.0 * layer, i * 128.0 + layer * 50.0)
 			var size := 62.0 + 26.0 * hash_at(i, layer)
-			c.draw_circle(Vector2(x, 846.0 + 26.0 * layer + 6.0 * sin(clock * 0.7 + i)), size, tone, true, -1.0, true)
+			c.draw_circle(Vector2(x, 846.0 + 26.0 * layer + 6.0 * sin(clock * 0.7 + i)), size, tone)

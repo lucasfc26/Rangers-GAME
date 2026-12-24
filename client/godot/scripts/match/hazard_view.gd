@@ -62,23 +62,23 @@ func _draw_meteor(meteor: ArenaState.MeteorState) -> void:
 	var target := Vector2(meteor.x, meteor.y)
 	var radius := float(GameData.hazards_config()["meteors"]["blastRadius"])
 	var pulse := 0.5 + 0.5 * sin(_clock * 18.0)
-	draw_circle(target, radius, Color(1.0, 0.25, 0.1, 0.16 + 0.12 * pulse), true, -1.0, true)
-	draw_arc(target, radius, 0.0, TAU, 40, Color(1.0, 0.35, 0.2, 0.9), 3.5, true)
-	draw_arc(target, radius * left, 0.0, TAU, 40, Color(1.0, 0.85, 0.4, 0.9), 3.0, true)
+	CartoonDraw.disc(self, target, radius, Color(1.0, 0.25, 0.1, 0.16 + 0.12 * pulse))
+	draw_arc(target, radius, 0.0, TAU, 40, Color(1.0, 0.35, 0.2, 0.9), 3.5)
+	draw_arc(target, radius * left, 0.0, TAU, 40, Color(1.0, 0.85, 0.4, 0.9), 3.0)
 	var travel := Vector2(meteor.slant, -METEOR_HEIGHT)
 	var at := target + travel * left
 	var back := travel.normalized()
 	for i: int in 6:
 		var size := 23.0 - 3.2 * i
 		var tint := Color("ffd257") if i < 2 else Color("ff7a35")
-		draw_circle(at + back * (15.0 + 17.0 * i), size, Color(tint, 0.85 - 0.12 * i), true, -1.0, true)
+		CartoonDraw.disc(self, at + back * (15.0 + 17.0 * i), size, Color(tint, 0.85 - 0.12 * i))
 	draw_set_transform(at, _clock * 7.0)
 	var rock := PackedVector2Array()
 	for i: int in 9:
 		rock.append(Vector2.from_angle(TAU * i / 9.0) * (22.0 if i % 2 == 0 else 18.0))
 	CartoonDraw.shape(self, rock, Color("6b4a52"), 3.5)
-	draw_circle(Vector2(-6, -4), 4.5, Color("ff9a4a"), true, -1.0, true)
-	draw_circle(Vector2(7, 6), 3.5, Color("ff9a4a"), true, -1.0, true)
+	CartoonDraw.disc(self, Vector2(-6, -4), 4.5, Color("ff9a4a"))
+	CartoonDraw.disc(self, Vector2(7, 6), 3.5, Color("ff9a4a"))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -93,9 +93,9 @@ func _draw_wind() -> void:
 		var points := PackedVector2Array()
 		for step: int in 7:
 			points.append(Vector2(x - _direction * length * step / 6.0, y + 5.0 * sin(step * 0.9 + i)))
-		draw_polyline(points, Color(1, 1, 1, 0.55 * _strength), 3.0, true)
+		draw_polyline(points, Color(1, 1, 1, 0.55 * _strength), 3.0)
 		if i % 3 == 0:
-			draw_circle(Vector2(x, y + 24), 4.0, Color(0.75, 0.9, 0.5, 0.8 * _strength), true, -1.0, true)
+			CartoonDraw.disc(self, Vector2(x, y + 24), 4.0, Color(0.75, 0.9, 0.5, 0.8 * _strength))
 
 
 func _draw_low_gravity() -> void:
@@ -104,5 +104,5 @@ func _draw_low_gravity() -> void:
 		var x := fposmod(i * 173.0, 1600.0) + 14.0 * sin(_clock * 1.4 + i)
 		var y := 900.0 - fposmod(i * 97.0 + _clock * (55.0 + 9.0 * (i % 5)), 940.0)
 		var size := 4.0 + 5.0 * fposmod(i * 0.43, 1.0)
-		draw_circle(Vector2(x, y), size, Color(0.8, 0.7, 1.0, 0.45 * _strength), true, -1.0, true)
-		draw_arc(Vector2(x, y), size, 0.0, TAU, 16, Color(1, 1, 1, 0.7 * _strength), 1.5, true)
+		CartoonDraw.disc(self, Vector2(x, y), size, Color(0.8, 0.7, 1.0, 0.45 * _strength))
+		draw_arc(Vector2(x, y), size, 0.0, TAU, 16, Color(1, 1, 1, 0.7 * _strength), 1.5)

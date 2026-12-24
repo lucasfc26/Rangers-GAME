@@ -6,6 +6,7 @@
 |---|---|
 | Client | Godot 4.8, GDScript, Mobile renderer (needed for 2D MSAA) |
 | Server | Node.js 24, TypeScript 7, Colyseus 0.18 (`@colyseus/core` + `ws-transport`) |
+| Data | PostgreSQL 17 through `pg`, or a JSON file when `DATABASE_URL` is not set |
 | Tests | Node's built-in runner; a small headless GDScript runner |
 
 Node 24 runs the TypeScript sources directly, so there is no build step. `erasableSyntaxOnly` keeps the code compatible with that. The `colyseus` metapackage is avoided because it installs unused auth and monitoring packages with known advisories.
@@ -47,30 +48,50 @@ Per tick: derive the jump press from the previous button mask, resolve crouch, a
 - The client's aim preview runs the same integration and the same contact function as a real arrow. A test compares both across angles and charges.
 - Invariants are checked on every tick of 40 random fights.
 
-The `arena` Colyseus room still runs movement only. It switches to `ArenaSimulation` in Milestone 4.
+## Match step
+
+`Match` wraps `ArenaSimulation` and owns everything only the server decides: lives, protection, knockback, eliminations, results, and four systems in `server/src/systems`: weapons, crates, terrain and hazards. `ArenaRoom` feeds it inputs and copies the outcome into the synchronized state.
+
+Platforms are split into pieces by `cells.ts` (ported as `terrain_layout.gd`). Standing neighbours are merged back into one rectangle for collision, so an undamaged platform behaves exactly like the original and there are no seams.
+
+## Persistence
+
+`Store` has two implementations that pass the same tests: `PostgresStore` and `FileStore`. SQL files in `server/migrations` are applied in order when a service starts. `npm run server` runs the game and the API in one process; Docker runs them as two services from one image. Saving happens after the match and never blocks the simulation.
 
 ## Client structure
 
 - `scripts/simulation`: pure rules with no nodes.
 - `scripts/input`: keyboard, mouse and gamepad to a button mask and an aim angle.
-- `scripts/prototype`: the offline session that ticks the simulation.
+- `scripts/network`, `scripts/match`: connection, prediction, interpolation and the online match.
+- `scripts/menu`, `scripts/audio`, `scripts/app`: screens, sound, settings.
+- `scripts/prototype`: offline practice.
 - `scripts/arena`, `characters`, `weapons`, `effects`, `ui`: presentation only. They read state and never change it, apart from the HUD's rule switches.
 
 Rendering interpolates between the last two ticks, so motion is smooth above 60 FPS.
 
 ## Camera
 
-The viewport is 1600×900, exactly one arena, scaled with its aspect ratio kept. Other aspect ratios currently get bars; Milestone 7 fills them with scenery.
+The viewport is 1600×900, exactly one arena, scaled with its aspect ratio kept. Other aspect ratios get black bars.
 
-## Risks
+## Drawing cost
 
-| Risk | Plan |
+All art is vector shapes. Three rules keep eight fighters at about 5 ms per frame (measured at 1600×900 on an RTX 5060, against 25 ms before):
+
+- Strokes are not antialiased one by one; the viewport's MSAA does it.
+- Whatever rarely changes (background, terrain) is painted once into a `StillLayer`.
+- Circles and ovals are a tinted image, because redrawing a shape uploads a new mesh. Other players' characters are redrawn at about 30 Hz while their position updates every frame.
+
+## Known limits
+
+| Limit | Consequence |
 |---|---|
-| The two movement ports drift apart | Trace tests on every run |
-| The official Colyseus Godot SDK is young and says its API may change | Pin the version and hide it behind one client class |
-| Characters are 6% of the arena's height with the brief's jump and speed values | Judge readability with eight players in Milestone 3; scale hitbox, speeds and gravity together if needed |
-| Latency makes hits feel unfair | Prediction for movement in Milestone 3, then measure before choosing lag compensation in Milestone 4 |
-| Hand-drawn art for eight characters is the largest production cost | Placeholder art stays isolated in view scripts so it can be replaced without touching rules |
-| Destruction changes collision mid-match | Platforms are already plain data owned by the simulation, so segments can be added and removed |
+| Two copies of the movement and arrow rules | Every run compares them on recorded traces; change both or `npm test` fails |
+| The Colyseus Godot SDK is young | Version pinned, and hidden behind `NetworkSession` |
+| No lag compensation for hits | With high latency, aim at where the target will be. Measure with real players before adding it |
+| One game process | Enough for far more rooms than a group of friends needs; more machines would need Redis and sticky routing |
+| Windows client only | Other systems need their SDK libraries and export presets |
 
-PostgreSQL, Docker Compose, Nginx and TLS are planned but not started. Nothing stores data yet.
+## Measured
+
+- `npm run load-test -- --rooms=8` (64 bots on one Windows PC, client side included): 60 ticks per second in every room, updates every 33 ms.
+- `npm run balance` plays bot matches on every map and mode; every one ended. Bots fight at close range and fall a lot, so matches end sooner than the 3–7 minutes intended for people. It compares settings; it does not replace a playtest.

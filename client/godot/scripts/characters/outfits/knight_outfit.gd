@@ -20,7 +20,7 @@ func back(c: CanvasItem, p: CharacterPose) -> void:
 func torso(c: CanvasItem, p: CharacterPose) -> void:
 	tunic(c, p, p.color)
 	for x: float in [-13.0, 13.0]:
-		part(c, blob(p.chest + Vector2(x, -5), Vector2(6, 5)), STEEL, 2.5)
+		CartoonDraw.oval(c, p.chest + Vector2(x, -5), Vector2(6, 5), STEEL, 2.5)
 
 
 func head(c: CanvasItem, p: CharacterPose) -> void:
@@ -30,12 +30,12 @@ func head(c: CanvasItem, p: CharacterPose) -> void:
 		Vector2(3, -17), Vector2(-1 - sway * 0.4, -31), Vector2(-12 - sway, -34), Vector2(-24 - sway, -24), Vector2(-26 - sway, -13),
 		Vector2(-15 - sway * 0.5, -19), Vector2(-8, -13),
 	]), RED)
-	part(c, blob(h, Vector2(20.5, 19.5)), STEEL)
-	c.draw_arc(h, 16.0, PI * 0.12, PI * 0.5, 10, STEEL_DARK, 4.0, true)
+	CartoonDraw.oval(c, h, Vector2(20.5, 19.5), STEEL)
+	c.draw_arc(h, 16.0, PI * 0.12, PI * 0.5, 10, STEEL_DARK, 4.0)
 	face_light(c, h, 15.0)
 	part(c, CartoonDraw.rounded_rect(Rect2(h + Vector2(-7, -7), Vector2(26, 19)), 8.0), skin, 2.5)
 	c.draw_line(h + Vector2(-19, -8), h + Vector2(19.5, -8), CartoonDraw.INK, 7.5)
 	c.draw_line(h + Vector2(-18, -8), h + Vector2(18.5, -8), GOLD, 4.0)
-	c.draw_circle(h + Vector2(-13, 4), 2.0, STEEL_DARK, true, -1.0, true)
+	CartoonDraw.disc(c, h + Vector2(-13, 4), 2.0, STEEL_DARK)
 	CharacterFace.eyes(c, p, h + Vector2(0, 0.5), 2.0, 12.0)
 	CharacterFace.mouth(c, p, h + Vector2(8, 8.0))

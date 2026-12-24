@@ -1,0 +1,8 @@
+**
+!package.json
+!package-lock.json
+!shared
+!server/package.json
+!server/src
+!server/migrations
+**/node_modules

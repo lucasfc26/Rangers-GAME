@@ -14,12 +14,16 @@ const DEATH_TIME := 1.1
 
 enum Gesture { NONE, TAUNT, VICTORY }
 
+## Seconds between redraws. Drawing is the expensive part, and other people's characters look the same
+## at half the rate because their position still changes every frame.
+var redraw_interval := 0.0
 var gesture := Gesture.NONE
 ## Id of the carried special weapon, or empty.
 var weapon := ""
 var aiming_throw := false
 
 var _outfit: Outfit = KnightOutfit.new()
+var _since_redraw := randf() * 0.03
 var _pose := CharacterPose.new()
 var _full_speed := 240.0
 var _velocity := Vector2.ZERO
@@ -102,7 +106,10 @@ func pose(body: PlayerBody, armed: bool, draw_strength: float, delta: float) -> 
 	_stride += body.vx * _facing * delta * 0.055
 	_free_hands = move_toward(_free_hands, 1.0 if gesture != Gesture.NONE else 0.0, delta * 8.0)
 	_update_pose(body, delta)
-	queue_redraw()
+	_since_redraw += delta
+	if _since_redraw >= redraw_interval:
+		_since_redraw = 0.0
+		queue_redraw()
 
 
 func _update_pose(body: PlayerBody, delta: float) -> void:
@@ -206,7 +213,7 @@ func _draw() -> void:
 
 func _draw_limb(shoulder: Vector2, hand: Vector2) -> void:
 	CartoonDraw.limb(self, shoulder, hand, 6.0, _outfit.sleeve)
-	CartoonDraw.shape(self, CartoonDraw.ellipse(hand, Vector2(5.0, 5.0), 14), _outfit.hand, 2.5)
+	CartoonDraw.oval(self, hand, Vector2(5.0, 5.0), _outfit.hand, 2.5)
 
 
 func _draw_back_arm() -> void:
@@ -252,18 +259,18 @@ func _draw_bow(origin: Vector2) -> void:
 	var top := grip + Vector2(-9.0 - bend, -20.0 + bend)
 	var bottom := grip + Vector2(-9.0 - bend, 20.0 - bend)
 	var nock := Vector2(top.x - 13.0 * _draw_strength + sin(_recoil * 110.0) * 16.0 * _recoil, 0.0)
-	draw_polyline(PackedVector2Array([top, nock, bottom]), Color("f4ecd8"), 1.8, true)
+	draw_polyline(PackedVector2Array([top, nock, bottom]), Color("f4ecd8"), 1.8)
 	var stave := PackedVector2Array()
 	for i: int in 13:
 		var along := i / 6.0 - 1.0
 		stave.append(Vector2(lerpf(grip.x, top.x, along * along), top.y * -along))
-	draw_polyline(stave, CartoonDraw.INK, 8.0, true)
-	draw_polyline(stave, Outfit.LEATHER.lightened(0.15), 4.0, true)
+	draw_polyline(stave, CartoonDraw.INK, 8.0)
+	draw_polyline(stave, Outfit.LEATHER.lightened(0.15), 4.0)
 	if _armed:
 		CartoonDraw.arrow(self, nock + Vector2(38.0, 0.0), 0.0)
 	_draw_limb(Vector2(7.0, 4.0), grip + Vector2(-3.0, 1.0))
 	if _draw_strength > 0.0:
-		CartoonDraw.shape(self, CartoonDraw.ellipse(nock, Vector2(5.0, 5.0), 14), _outfit.hand, 2.5)
+		CartoonDraw.oval(self, nock, Vector2(5.0, 5.0), _outfit.hand, 2.5)
 
 
 ## Winds up behind the head, then swings along the aim.
@@ -291,4 +298,4 @@ func _draw_soul() -> void:
 		ghost.append(at + Vector2(13.0 - 6.5 * i, 17.0 if i % 2 == 0 else 11.0))
 	CartoonDraw.shape(self, ghost, Color(1, 1, 1, 0.9), 2.5)
 	for x: float in [-4.0, 4.0]:
-		draw_circle(at + Vector2(x, -1), 2.2, CartoonDraw.INK, true, -1.0, true)
+		CartoonDraw.disc(self, at + Vector2(x, -1), 2.2, CartoonDraw.INK)

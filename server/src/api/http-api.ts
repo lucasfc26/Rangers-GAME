@@ -6,7 +6,7 @@ import { parseProfile } from "../rooms/player-profile.ts";
 const MAX_BODY = 4096;
 const RECENT_MATCHES = 10;
 const RANKING_SIZE = 20;
-/** New accounts per address and hour. Everyone behind one proxy shares an address, so Nginx limits them too. */
+/** New accounts per address and hour. */
 const ACCOUNTS_PER_HOUR = 60;
 const HOUR = 3_600_000;
 
@@ -18,12 +18,16 @@ class HttpError extends Error {
   }
 }
 
-/** Accounts, statistics and ranking. Separate from the game rooms, which only share the store. */
-export function createApi(store: Store): Server {
+/**
+ * Accounts, statistics and ranking. Separate from the game rooms, which only share the store.
+ * trustProxy believes X-Real-IP: only behind a proxy that always sets it.
+ */
+export function createApi(store: Store, { trustProxy = false } = {}): Server {
   const created = new Map<string, number[]>();
 
   function limitCreation(request: IncomingMessage): void {
-    const address = request.socket.remoteAddress ?? "";
+    const forwarded = trustProxy ? request.headers["x-real-ip"] : undefined;
+    const address = String(forwarded ?? request.socket.remoteAddress);
     const recent = (created.get(address) ?? []).filter((time) => Date.now() - time < HOUR);
     if (recent.length >= ACCOUNTS_PER_HOUR) throw new HttpError(429, "too many accounts");
     created.set(address, [...recent, Date.now()]);

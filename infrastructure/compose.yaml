@@ -1,0 +1,82 @@
+# Game server, API, PostgreSQL and Nginx. Setup: docs/DEPLOYMENT.md
+name: arrow-chaos
+
+x-node: &node
+  image: arrow-chaos-server
+  build:
+    context: ..
+    dockerfile: infrastructure/docker/server.Dockerfile
+  init: true
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  depends_on:
+    database:
+      condition: service_healthy
+  # Lets running matches see the shutdown and results reach the database.
+  stop_grace_period: 20s
+  logging: &logging
+    options: { max-size: 10m, max-file: "3" }
+
+x-database-url: &database-url postgres://arrow_chaos:${POSTGRES_PASSWORD:?set it in .env}@database:5432/arrow_chaos
+
+services:
+  game:
+    <<: *node
+    environment:
+      DATABASE_URL: *database-url
+      PORT: 2567
+      API_PORT: 0
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:2567/').then(() => process.exit(0), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+
+  api:
+    <<: *node
+    command: ["node", "server/src/api/index.ts"]
+    environment:
+      DATABASE_URL: *database-url
+      API_PORT: 2568
+      # Nginx is the only way in, so its X-Real-IP header can be believed.
+      TRUST_PROXY: 1
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:2568/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+
+  database:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: arrow_chaos
+      POSTGRES_DB: arrow_chaos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arrow_chaos"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set it in .env}
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
+    volumes:
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./nginx/acme:/var/www/acme:ro
+      - ${CERTIFICATES:-/etc/letsencrypt}:/etc/letsencrypt:ro
+    depends_on:
+      game: { condition: service_healthy }
+      api: { condition: service_healthy }
+    logging: *logging
+
+volumes:
+  database:

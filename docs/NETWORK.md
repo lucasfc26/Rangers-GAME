@@ -20,15 +20,17 @@ One Colyseus room type, `arena`. Its room id is the five-character code friends 
 | `input` | `{seq, buttons, aim}`, 60 per second | everyone |
 | `profile` | `{name, character}` | everyone, in the lobby |
 | `ready` | boolean | everyone, in the lobby |
+| `team` | 0 or 1 | everyone, in the lobby |
 | `settings` | partial settings; invalid entries are ignored | host, in the lobby |
 | `start`, `lobby` | none | host |
 | `ping` | anything; echoed as `pong` for latency | everyone |
 
-Join and create options: `name`, `character`, and for the creator `settings`.
+Join and create options: `name`, `character`, an optional account `token`, and for the creator `settings`. An unknown token or an unreachable database never keeps anyone out; that match is just not recorded for them.
 
 ## Server → client
 
-- **State** at 30 Hz: `server/src/rooms/arena-state.ts`, mirrored field by field in `client/godot/scripts/network/arena_state.gd`.
+- **State** every second tick (30 Hz), sent by the simulation itself so it never drifts from the ticks. Players, arrows, weapons, crates, meteors, one digit per platform piece, and the current event, wind and gravity: `server/src/rooms/arena-state.ts`, mirrored field by field in `client/godot/scripts/network/arena_state.gd`.
+- **`events`:** things that happen once, for effects, sounds and the elimination feed: shots, impacts, hits, pickups, breaks, warnings. Losing one never changes the game.
 - **`notice`:** why the host's start was refused.
 
 ## Trust
@@ -38,10 +40,27 @@ The client only sends intentions. The server simulates one input per tick at 60 
 ## Smoothness
 
 - **Prediction:** the local character runs the same movement code at once (`local_predictor.gd`). Each state carries `lastInputSeq`; the client adopts the server's body and replays newer inputs. Remaining differences are smoothed over a few frames.
+- **Own arrow:** the local shot flies at once on the shared rules and is handed to the server when it lands.
 - **Interpolation:** everyone else is drawn 100 ms in the past, between two snapshots.
 - **Late packets:** the server repeats the last input. A backlog that never empties for a second is trimmed.
 
 `npm run test:online` checks this with real sockets, 120 ms of added latency and a dropped connection.
+
+`npm run load-test` fills rooms with eight bots each over real sockets; `--server=` points it at any address.
+
+## HTTP API
+
+Accounts and statistics are a separate service. The client looks for it beside the game: the next port on a local server, `/api` on the same host in production.
+
+| Request | Purpose |
+|---|---|
+| `POST /api/accounts` | New guest account; returns its token once |
+| `GET /api/me` | Profile, totals and last matches (`Authorization: Bearer <token>`) |
+| `PATCH /api/me` | Change name or character |
+| `GET /api/ranking` | Accounts by wins |
+| `GET /api/health` | For monitoring |
+
+The server stores only a hash of each token. There are no passwords or e-mail addresses, so a lost token (a new computer) means a new account. A match is saved when it finishes; players who left early are included.
 
 ## SDK notes
 

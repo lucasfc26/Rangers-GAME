@@ -62,14 +62,14 @@ func _draw_trail(tip: Vector2, heading: float) -> void:
 	var along := Vector2.from_angle(heading)
 	for i: int in 4:
 		var from := tip - along * (38.0 + 18.0 * i)
-		draw_line(from, from - along * 14.0, Color(1.0, 1.0, 1.0, 0.55 - 0.13 * i), 4.0 - 0.8 * i, true)
+		draw_line(from, from - along * 14.0, Color(1.0, 1.0, 1.0, 0.55 - 0.13 * i), 4.0 - 0.8 * i)
 
 
 func _draw_glow(tip: Vector2, heading: float) -> void:
 	var middle := tip - Vector2.from_angle(heading) * 19.0
 	var pulse := 0.5 + 0.5 * sin(_clock * 5.0)
-	draw_circle(middle, 25.0 + 3.0 * pulse, Color(GLOW, 0.16 + 0.1 * pulse), true, -1.0, true)
-	draw_arc(middle, 25.0 + 3.0 * pulse, 0.0, TAU, 32, Color(GLOW, 0.75), 2.5, true)
+	CartoonDraw.disc(self, middle, 25.0 + 3.0 * pulse, Color(GLOW, 0.16 + 0.1 * pulse))
+	draw_arc(middle, 25.0 + 3.0 * pulse, 0.0, TAU, 32, Color(GLOW, 0.75), 2.5)
 
 
 func _draw_offscreen_marker(x: float) -> void:

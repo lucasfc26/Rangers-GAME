@@ -100,7 +100,7 @@ func _draw_weapon(track: SnapshotTrack, reach: float) -> void:
 			angle = _clock * (16.0 if look.velocity.x >= 0.0 else -16.0)
 		var back := look.velocity.normalized()
 		for i: int in 3:
-			draw_circle(at - back * (16.0 + 13.0 * i), 7.0 - 2.0 * i, Color(1, 1, 1, 0.35 - 0.1 * i), true, -1.0, true)
+			CartoonDraw.disc(self, at - back * (16.0 + 13.0 * i), 7.0 - 2.0 * i, Color(1, 1, 1, 0.35 - 0.1 * i))
 		WeaponArt.weapon(self, id, at, angle, 1.0, burning)
 		return
 	var lying := at + Vector2(0, -13.0)
@@ -108,8 +108,8 @@ func _draw_weapon(track: SnapshotTrack, reach: float) -> void:
 		WeaponArt.weapon(self, id, lying, 0.0, 1.0 + 0.08 * sin(_clock * 30.0), burning)
 		return
 	var pulse := 0.5 + 0.5 * sin(_clock * 5.0)
-	draw_circle(lying, 27.0 + 3.0 * pulse, Color(1.0, 0.66, 0.3, 0.2 + 0.1 * pulse), true, -1.0, true)
-	draw_arc(lying, 27.0 + 3.0 * pulse, 0.0, TAU, 32, Color(1.0, 0.72, 0.35, 0.85), 2.5, true)
+	CartoonDraw.disc(self, lying, 27.0 + 3.0 * pulse, Color(1.0, 0.66, 0.3, 0.2 + 0.1 * pulse))
+	draw_arc(lying, 27.0 + 3.0 * pulse, 0.0, TAU, 32, Color(1.0, 0.72, 0.35, 0.85), 2.5)
 	WeaponArt.weapon(self, id, lying, -0.5)
 	if _hands_free and at.distance_to(_reach_from) < reach:
 		CartoonDraw.key_prompt(self, lying + Vector2(0, -44.0 + 3.0 * sin(_clock * 5.0)), "E")
@@ -118,7 +118,7 @@ func _draw_weapon(track: SnapshotTrack, reach: float) -> void:
 ## Marker at the top of the screen where a crate is about to drop.
 func _draw_arrival(x: float) -> void:
 	var bob := 6.0 * absf(sin(_clock * 6.0))
-	draw_dashed_line(Vector2(x, 130), Vector2(x, 260), Color(1.0, 0.85, 0.4, 0.55), 4.0, 14.0, true, true)
+	draw_dashed_line(Vector2(x, 130), Vector2(x, 260), Color(1.0, 0.85, 0.4, 0.55), 4.0, 14.0)
 	WeaponArt.crate(self, Vector2(x, 122.0 + bob), false, _clock)
 	CartoonDraw.shape(self, PackedVector2Array([Vector2(x - 14, 130 + bob), Vector2(x + 14, 130 + bob), Vector2(x, 148 + bob)]), UiKit.GOLD, 3.0)
 

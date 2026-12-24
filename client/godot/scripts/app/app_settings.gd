@@ -6,6 +6,8 @@ const PATH := "user://settings.cfg"
 const SECTION := "player"
 const TRANSLATIONS := "res://assets/UI/translations.json"
 const DEFAULT_SERVER := "ws://localhost:2567"
+## A file with this name beside the game sets the address for people who never chose one.
+const SERVER_FILE := "server.txt"
 
 var player_name := ""
 var character := "knight"
@@ -20,6 +22,7 @@ var interface_volume := 0.7
 
 func _enter_tree() -> void:
 	_load_translations()
+	server_url = _packaged_server()
 	load_from_disk()
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--server="):
@@ -49,7 +52,8 @@ func save() -> void:
 	var file := ConfigFile.new()
 	file.set_value(SECTION, "name", player_name)
 	file.set_value(SECTION, "character", character)
-	file.set_value(SECTION, "server_url", server_url)
+	if server_url != _packaged_server():
+		file.set_value(SECTION, "server_url", server_url)
 	file.set_value(SECTION, "language", language)
 	file.set_value(SECTION, "fullscreen", fullscreen)
 	file.set_value(SECTION, "music_volume", music_volume)
@@ -68,6 +72,11 @@ func toggle_fullscreen() -> void:
 	fullscreen = not fullscreen
 	apply()
 	save()
+
+
+func _packaged_server() -> String:
+	var path := OS.get_executable_path().get_base_dir().path_join(SERVER_FILE)
+	return normalize_server_url(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else DEFAULT_SERVER
 
 
 ## What the server needs to know about this player.

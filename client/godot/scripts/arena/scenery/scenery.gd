@@ -69,7 +69,7 @@ func hills(c: CanvasItem, base: float, amplitude: float, frequency: float, phase
 	colors.append(mist)
 	colors.append(mist)
 	c.draw_polygon(points, colors)
-	c.draw_polyline(ridge, color.lightened(0.16), 4.0, true)
+	c.draw_polyline(ridge, color.lightened(0.16), 4.0)
 
 
 func height_at(x: float, base: float, amplitude: float, frequency: float, phase: float) -> float:
@@ -97,9 +97,9 @@ func mountains(c: CanvasItem, base: float, peaks: Array[Vector3], light: Color, 
 func cloud(c: CanvasItem, at: Vector2, size: float, light: Color, shade: Color) -> void:
 	var lobes: Array[Vector3] = [Vector3(-78, 6, 24), Vector3(-44, -10, 36), Vector3(0, -24, 46), Vector3(46, -8, 36), Vector3(80, 8, 22)]
 	for lobe: Vector3 in lobes:
-		c.draw_circle(at + Vector2(lobe.x, lobe.y + 7) * size, lobe.z * size, shade, true, -1.0, true)
+		c.draw_circle(at + Vector2(lobe.x, lobe.y + 7) * size, lobe.z * size, shade)
 	for lobe: Vector3 in lobes:
-		c.draw_circle(at + Vector2(lobe.x - 3, lobe.y - 1) * size, lobe.z * size * 0.92, light, true, -1.0, true)
+		c.draw_circle(at + Vector2(lobe.x - 3, lobe.y - 1) * size, lobe.z * size * 0.92, light)
 
 
 func drift(clock: float, speed: float, offset: float, margin: float = 160.0) -> float:

@@ -102,16 +102,16 @@ func _draw() -> void:
 			Kind.RING:
 				var points := CartoonDraw.ellipse(puff.origin, Vector2(puff.size, puff.size * 0.35) * (0.4 + eased))
 				points.append(points[0])
-				draw_polyline(points, Color(puff.color, fade), 5.0 * fade + 1.0, true)
+				draw_polyline(points, Color(puff.color, fade), 5.0 * fade + 1.0)
 			Kind.CLOUD:
 				var center := puff.origin + puff.velocity * eased * puff.life
-				draw_circle(center, puff.size * (0.6 + 0.6 * eased), Color(puff.color, fade * 0.85), true, -1.0, true)
+				CartoonDraw.disc(self, center, puff.size * (0.6 + 0.6 * eased), Color(puff.color, fade * 0.85))
 			Kind.SPARK:
 				var tip := puff.origin + puff.velocity * eased * puff.life
-				draw_line(tip - puff.velocity * 0.05 * fade, tip, CartoonDraw.INK, puff.size * fade + 4.0, true)
-				draw_line(tip - puff.velocity * 0.05 * fade, tip, puff.color, puff.size * fade + 1.0, true)
+				draw_line(tip - puff.velocity * 0.05 * fade, tip, CartoonDraw.INK, puff.size * fade + 4.0)
+				draw_line(tip - puff.velocity * 0.05 * fade, tip, puff.color, puff.size * fade + 1.0)
 			Kind.FLASH:
-				draw_circle(puff.origin, puff.size * (0.6 + 0.5 * eased), Color(puff.color, fade * 0.9), true, -1.0, true)
+				CartoonDraw.disc(self, puff.origin, puff.size * (0.6 + 0.5 * eased), Color(puff.color, fade * 0.9))
 			Kind.CHUNK:
 				var at := puff.origin + puff.velocity * puff.age + Vector2(0, puff.gravity * puff.age * puff.age / 2.0)
 				var alpha := minf(fade * 3.0, 1.0)
@@ -120,5 +120,5 @@ func _draw() -> void:
 				var shape := PackedVector2Array([Vector2(-s, -s * 0.6), Vector2(s * 0.4, -s), Vector2(s, s * 0.3), Vector2(-s * 0.3, s * 0.9)])
 				draw_colored_polygon(shape, Color(puff.color, alpha))
 				shape.append(shape[0])
-				draw_polyline(shape, Color(CartoonDraw.INK, alpha), 2.0, true)
+				draw_polyline(shape, Color(CartoonDraw.INK, alpha), 2.0)
 				draw_set_transform(Vector2.ZERO)

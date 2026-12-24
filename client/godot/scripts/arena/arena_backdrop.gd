@@ -6,12 +6,14 @@ extends Node2D
 var theme := "castle"
 
 var _scenery: Scenery
+var _still := StillLayer.new(func(canvas: Node2D) -> void: _scenery.draw_still(canvas))
 var _moving := Node2D.new()
 var _clock := 0.0
 
 
 func _ready() -> void:
 	show_theme(theme)
+	add_child(_still)
 	_moving.draw.connect(func() -> void: _scenery.draw_moving(_moving, _clock))
 	add_child(_moving)
 
@@ -19,13 +21,9 @@ func _ready() -> void:
 func show_theme(id: String) -> void:
 	theme = id
 	_scenery = Scenery.named(id)
-	queue_redraw()
+	_still.repaint()
 
 
 func _process(delta: float) -> void:
 	_clock += delta
 	_moving.queue_redraw()
-
-
-func _draw() -> void:
-	_scenery.draw_still(self)

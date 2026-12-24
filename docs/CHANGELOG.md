@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0 – 2026-12-24
+
+- Windows build (`npm run build:windows`) with an optional built-in server address.
+- Docker Compose deployment: game, API, PostgreSQL and Nginx with TLS. Guide in DEPLOYMENT.md.
+- Load test and bot matches.
+- State updates are sent by the simulation. On Windows servers they used to arrive every 46 ms instead of 33.
+- Drawing eight fighters takes about 5 ms per frame instead of 25.
+- Controls are shown in the lobby.
+
 ## 0.7.0 – 2026-12-24
 
 - Eight characters with their own silhouettes and all animations, including taunt (T), throw, pick up, death and victory.

@@ -66,6 +66,7 @@ func _play(_game: Node) -> void:
 	await _shoot("06_match", 1.2)
 	Input.action_release(&"move_right")
 	await _shoot("07_fight", 1.5)
+	await _measure_frames()
 	Input.action_press(&"throw")
 	await _shoot("07b_throw_aim", 0.4)
 	Input.action_release(&"throw")
@@ -94,6 +95,22 @@ func _physics_process(_delta: float) -> void:
 			if (_seq + i * 23) % 110 < 20:
 				buttons |= PlayerButtons.THROW
 			_friends[i].send_input(_seq, buttons, sin(_seq * 0.02 + i) * 3.0)
+
+
+## How fast eight fighters are drawn when nothing limits the frame rate.
+func _measure_frames() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var worst := 0.0
+	var frames := 0
+	var start := Time.get_ticks_usec()
+	var last := start
+	while Time.get_ticks_usec() - start < 2_000_000:
+		await get_tree().process_frame
+		worst = maxf(worst, (Time.get_ticks_usec() - last) / 1000.0)
+		last = Time.get_ticks_usec()
+		frames += 1
+	print("frame time: mean %.2f ms, worst %.2f ms" % [2000.0 / frames, worst])
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
 
 
 func _attack(pressed: bool) -> void:

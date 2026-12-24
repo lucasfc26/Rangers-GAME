@@ -37,6 +37,8 @@ func setup(player: ArenaState.PlayerState, color: Color, puffs: PuffLayer, is_me
 	_puffs = puffs
 	_character = CharacterView.new()
 	_character.setup(player.character, color)
+	if not is_me:
+		_character.redraw_interval = 1.0 / 45.0
 	add_child(_character)
 	_name = UiKit.banner(player.name, 15, color.lightened(0.55))
 	_name.theme = UiKit.theme()

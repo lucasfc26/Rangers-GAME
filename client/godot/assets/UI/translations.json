@@ -160,7 +160,8 @@
     "practice.drawing": "Drawing: %d%%",
     "practice.ready": "Arrow ready",
     "practice.score": "Shots %d · Hits %d",
-    "practice.fell": "You fell!"
+    "practice.fell": "You fell!",
+    "lobby.controls": "A D move · W jump (twice in the air) · S crouch · Left mouse: draw and shoot\nE collect · Right mouse: throw weapon · Q drop weapon · T taunt"
   },
   "pt_BR": {
     "menu.create": "Criar sala",
@@ -323,6 +324,7 @@
     "practice.drawing": "Puxando: %d%%",
     "practice.ready": "Flecha pronta",
     "practice.score": "Tiros %d · Acertos %d",
-    "practice.fell": "Você caiu!"
+    "practice.fell": "Você caiu!",
+    "lobby.controls": "A D andar · W pular (duas vezes no ar) · S agachar · Mouse esquerdo: puxar e atirar\nE coletar · Mouse direito: lançar arma · Q largar arma · T provocar"
   }
 }

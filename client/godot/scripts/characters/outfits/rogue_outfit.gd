@@ -24,8 +24,8 @@ func back(c: CanvasItem, p: CharacterPose) -> void:
 
 func torso(c: CanvasItem, p: CharacterPose) -> void:
 	tunic(c, p, CLOTH, 24.0)
-	c.draw_line(p.chest + Vector2(-9, -7), p.chest + Vector2(9, 5), p.color, 4.0, true)
-	c.draw_line(p.chest + Vector2(9, -7), p.chest + Vector2(-9, 5), p.color, 4.0, true)
+	c.draw_line(p.chest + Vector2(-9, -7), p.chest + Vector2(9, 5), p.color, 4.0)
+	c.draw_line(p.chest + Vector2(9, -7), p.chest + Vector2(-9, 5), p.color, 4.0)
 
 
 func head(c: CanvasItem, p: CharacterPose) -> void:
@@ -34,12 +34,12 @@ func head(c: CanvasItem, p: CharacterPose) -> void:
 	part(c, around(h, [
 		Vector2(16, -13), Vector2(5, -23), Vector2(-9, -24), Vector2(-24 - sway, -31), Vector2(-20, -14), Vector2(-22, 2), Vector2(-17, 15), Vector2(-2, 19), Vector2(14, 16), Vector2(21, 4), Vector2(21, -5),
 	]), CLOTH)
-	c.draw_line(h + Vector2(-15, -14), h + Vector2(-16, 4), CLOTH.lightened(0.18), 3.0, true)
+	c.draw_line(h + Vector2(-15, -14), h + Vector2(-16, 4), CLOTH.lightened(0.18), 3.0)
 	part(c, CartoonDraw.rounded_rect(Rect2(h + Vector2(-8, -9), Vector2(28, 23)), 9.0), CLOTH_DARK.darkened(0.45), 2.0)
 	c.draw_colored_polygon(CartoonDraw.rounded_rect(Rect2(h + Vector2(-6, -5), Vector2(24.5, 11)), 5.0), skin)
 	part(c, around(h, [Vector2(-7, 4), Vector2(6, 2), Vector2(19, 4), Vector2(16, 13), Vector2(6, 17), Vector2(-4, 13)]), p.color, 2.4)
-	c.draw_line(h + Vector2(-3, 8), h + Vector2(7, 7), p.color.darkened(0.25), 2.0, true)
-	c.draw_line(h + Vector2(14, -6), h + Vector2(17, 3), Color("d9786a"), 2.0, true)
+	c.draw_line(h + Vector2(-3, 8), h + Vector2(7, 7), p.color.darkened(0.25), 2.0)
+	c.draw_line(h + Vector2(14, -6), h + Vector2(17, 3), Color("d9786a"), 2.0)
 	CharacterFace.eyes(c, p, h + Vector2(0, -0.5), 1.5, 12.0, 0.92)
 	CharacterFace.brows(c, p, h + Vector2(0, -6.5), 1.5, 12.0, CLOTH_DARK, 3.0)
-	part(c, blob(p.chest + Vector2(0, -9), Vector2(14, 5)), p.color, 2.6)
+	CartoonDraw.oval(c, p.chest + Vector2(0, -9), Vector2(14, 5), p.color, 2.6)

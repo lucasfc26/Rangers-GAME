@@ -48,10 +48,10 @@ func head(_c: CanvasItem, _p: CharacterPose) -> void:
 func tunic(c: CanvasItem, p: CharacterPose, color: Color, width: float = 26.0) -> void:
 	var box := Rect2(p.chest + Vector2(-width / 2.0, -9.0), Vector2(width, 22.0))
 	part(c, CartoonDraw.rounded_rect(box, 9.0), color)
-	c.draw_line(p.chest + Vector2(-width / 2.0 + 4, -5), p.chest + Vector2(-width / 2.0 + 4, 8), Color(1, 1, 1, 0.25), 4.0, true)
-	c.draw_line(p.chest + Vector2(width / 2.0 - 4, -4), p.chest + Vector2(width / 2.0 - 4, 9), Color(0, 0, 0, 0.18), 4.0, true)
+	c.draw_line(p.chest + Vector2(-width / 2.0 + 4, -5), p.chest + Vector2(-width / 2.0 + 4, 8), Color(1, 1, 1, 0.25), 4.0)
+	c.draw_line(p.chest + Vector2(width / 2.0 - 4, -4), p.chest + Vector2(width / 2.0 - 4, 9), Color(0, 0, 0, 0.18), 4.0)
 	c.draw_line(p.chest + Vector2(2 - width / 2.0, 6), p.chest + Vector2(width / 2.0 - 2, 6), LEATHER, 5.0)
-	c.draw_circle(p.chest + Vector2(1, 6), 3.6, GOLD, true, -1.0, true)
+	CartoonDraw.disc(c, p.chest + Vector2(1, 6), 3.6, GOLD)
 
 
 func cape(c: CanvasItem, p: CharacterPose, color: Color, length: float = 22.0) -> void:
@@ -77,10 +77,6 @@ func around(at: Vector2, offsets: Array[Vector2]) -> PackedVector2Array:
 	return points
 
 
-func blob(at: Vector2, radius: Vector2) -> PackedVector2Array:
-	return CartoonDraw.ellipse(at, radius)
-
-
 ## Soft highlight and cheek that keep faces from looking flat.
 func face_light(c: CanvasItem, at: Vector2, radius: float) -> void:
-	c.draw_arc(at, radius, PI * 1.05, PI * 1.45, 10, Color(1, 1, 1, 0.5), 3.0, true)
+	c.draw_arc(at, radius, PI * 1.05, PI * 1.45, 10, Color(1, 1, 1, 0.5), 3.0)

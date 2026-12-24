@@ -11,7 +11,7 @@ const WINDOW := Color("ffd98a")
 func draw_still(c: CanvasItem) -> void:
 	gradient(c, [Color("3f6cc4"), Color("8f9ad6"), Color("e9b7b0"), Color("ffd9a0"), Color("ffe6b8")])
 	glow(c, Vector2(1230, 300), 330.0, Color(1.0, 0.92, 0.65, 0.5))
-	c.draw_circle(Vector2(1230, 300), 66.0, Color("fff2c6"), true, -1.0, true)
+	c.draw_circle(Vector2(1230, 300), 66.0, Color("fff2c6"))
 	mountains(c, 560.0, [Vector3(180, 230, 330), Vector3(520, 160, 260), Vector3(1090, 190, 300), Vector3(1460, 270, 360)], Color("a7a6d6"), Color("9291c8"), Color("e6e2f4"))
 	hills(c, 640.0, 40.0, 0.005, 0.6, Color("9a9bc9"), Color("d9b9c4"))
 	_castle(c, Vector2(800, 700))
@@ -39,7 +39,7 @@ func _castle(c: CanvasItem, at: Vector2) -> void:
 	gate.append(at + Vector2(34, 110))
 	c.draw_colored_polygon(gate, Color("4a4468"))
 	for i: int in 5:
-		c.draw_line(at + Vector2(-26 + 13 * i, -78), at + Vector2(-26 + 13 * i, 60), Color("6a6390"), 3.0, true)
+		c.draw_line(at + Vector2(-26 + 13 * i, -78), at + Vector2(-26 + 13 * i, 60), Color("6a6390"), 3.0)
 
 
 func _tower(c: CanvasItem, foot: Vector2, width: float, height: float, whole: bool) -> void:
@@ -63,7 +63,7 @@ func _tower(c: CanvasItem, foot: Vector2, width: float, height: float, whole: bo
 			break
 		glow(c, at, 26.0, Color(WINDOW, 0.35))
 		c.draw_rect(Rect2(at + Vector2(-7, -12), Vector2(14, 26)), WINDOW)
-		c.draw_circle(at + Vector2(0, -12), 7.0, WINDOW, true, -1.0, true)
+		c.draw_circle(at + Vector2(0, -12), 7.0, WINDOW)
 		c.draw_line(at + Vector2(0, -18), at + Vector2(0, 14), WALL, 2.0)
 
 
@@ -90,9 +90,9 @@ func draw_moving(c: CanvasItem, clock: float) -> void:
 		for step: int in range(5, 0, -1):
 			flag.append(from + Vector2(9.0 * step - (8.0 if step == 5 else 0.0), 20.0 + sin(clock * 5.0 - step * 0.9 + i) * 3.0))
 		flag.append(from + Vector2(0, 20))
-		c.draw_line(from + Vector2(0, -4), from + Vector2(0, 40), Color("5a5478"), 4.0, true)
+		c.draw_line(from + Vector2(0, -4), from + Vector2(0, 40), Color("5a5478"), 4.0)
 		c.draw_colored_polygon(flag, Color("d8433f"))
 	for i: int in 5:
 		var at := Vector2(drift(clock, 34.0, i * 61.0), 200.0 + 22.0 * sin(i * 2.0) + 12.0 * sin(clock + i))
 		var flap := 6.0 * sin(clock * 9.0 + i)
-		c.draw_polyline(PackedVector2Array([at + Vector2(-10, -flap), at, at + Vector2(10, -flap)]), Color("4a4468"), 3.0, true)
+		c.draw_polyline(PackedVector2Array([at + Vector2(-10, -flap), at, at + Vector2(10, -flap)]), Color("4a4468"), 3.0)

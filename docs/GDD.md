@@ -20,7 +20,7 @@ These come from the project brief and must not change silently.
 10. The whole arena is always on screen. No scrolling or chasing camera.
 11. The server decides every outcome.
 
-## Movement (implemented)
+## Movement
 
 Values live in `shared/configurations/movement.json`.
 
@@ -45,7 +45,7 @@ Behaviour the brief left open:
 - The arena's left and right edges block movement; falling is only possible downwards.
 - A crouched player stays crouched while there is no room to stand.
 
-## Arrow combat (implemented offline)
+## Arrow combat
 
 Values live in `shared/configurations/arrow.json`.
 
@@ -73,9 +73,11 @@ Behaviour the brief left open:
 - A player who falls out gives up the arrow.
 - The preview shows terrain impact only. It does not reveal whether a player would be hit.
 
-## Lives and special weapons (Milestones 4 and 5)
+## Lives and special weapons
 
-- Lives: 1–20, default 5. About 600 ms of invulnerability after a hit. If everyone left dies on the same tick, the match is a draw.
+- Lives: 1–20, default 5. 600 ms of protection after a hit. If everyone left dies on the same tick, the match is a draw.
+- Knocking someone off counts as an elimination for whoever hit them in the last five seconds.
+- When time runs out, everyone drops to one life and has 90 seconds to finish, or the most lives win. The host decides.
 - One special weapon slot, separate from the arrow.
 
 | Weapon | Crate chance | Character |
@@ -90,17 +92,25 @@ Behaviour the brief left open:
 
 Crates: first at 20 s, then every 25–40 s, at most two at once, always announced and always reachable.
 
-## Destruction (Milestone 6)
+## Destruction
 
-Platforms are made of segments with their own damage. Wood is weak, stone is strong, fragile surfaces break under repeated contact. Matches move through Stable, Unstable and Collapse stages. Events: earthquake, meteor shower, structural collapse, strong wind, crate rain, gravity change. Each one is announced and always survivable.
+Platforms are made of pieces of about 40 px with their own damage. Wood is weak, stone is strong, fragile surfaces break under repeated contact. Matches move through Stable, Unstable and Collapse stages. Events: earthquake, meteor shower, structural collapse, strong wind, crate rain, gravity change. Each one is announced three seconds ahead. Decay and events always leave at least seven pieces standing, and crouching braces against wind.
 
 ## Modes
 
-Last Standing (default), Team Battle, Sudden Death, Chaos and Survival, all on the same rules foundation.
+All modes share the same rules.
+
+| Mode | Difference |
+|---|---|
+| Last Standing (default) | Free-for-all |
+| Team Battle | Two teams; friendly fire is a host option |
+| Sudden Death | One life each |
+| Chaos | More crates and events, faster decay; both always on |
+| Survival | Half the crates, more events, faster decay; both always on |
 
 ## Maps
 
-Castle Ruins, Wildwood, Volcanic Crater and Skyfall are planned. Proving Grounds is the current test arena. Every map needs eight spawns, at least three levels, several routes and visible fall boundaries. `validateMap` and `reachablePlatforms` check this automatically, including that every platform can be reached without double jump.
+Castle Ruins (default), Wildwood, Volcanic Crater and Skyfall. Proving Grounds is the practice arena and can also be chosen online. Every map needs eight spawns, at least three levels, several routes and visible fall boundaries. `validateMap` and `reachablePlatforms` check this automatically, including that every platform can be reached without double jump.
 
 ## Characters
 

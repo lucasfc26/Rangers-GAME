@@ -32,15 +32,15 @@ func _draw() -> void:
 		var length := from.distance_to(to)
 		while length > 0.0 and next_dot <= travelled + length:
 			var at := from.lerp(to, (next_dot - travelled) / length)
-			draw_circle(at, 5.0, Color(CartoonDraw.INK, 0.75), true, -1.0, true)
-			draw_circle(at, 3.0, color, true, -1.0, true)
+			CartoonDraw.disc(self, at, 5.0, Color(CartoonDraw.INK, 0.75))
+			CartoonDraw.disc(self, at, 3.0, color)
 			next_dot += DOT_SPACING
 		travelled += length
 	if _preview.hits_platform:
 		var impact := _preview.points[-1]
-		draw_arc(impact, 11.0, 0.0, TAU, 28, CartoonDraw.INK, 7.0, true)
-		draw_arc(impact, 11.0, 0.0, TAU, 28, color, 3.5, true)
-		draw_circle(impact, 3.5, color, true, -1.0, true)
+		draw_arc(impact, 11.0, 0.0, TAU, 28, CartoonDraw.INK, 7.0)
+		draw_arc(impact, 11.0, 0.0, TAU, 28, color, 3.5)
+		CartoonDraw.disc(self, impact, 3.5, color)
 	if _feet != Vector2.INF:
 		_draw_power(color)
 

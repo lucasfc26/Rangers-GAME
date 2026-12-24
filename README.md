@@ -2,25 +2,17 @@
 
 A 2D cartoon-fantasy arena fighter for 2–8 friends. Everyone has exactly one arrow; the last one standing wins.
 
-**Status: Milestone 2 of 8.** The offline practice arena is playable: movement and arrow combat against targets. There are no lives, lobby or online play in the client yet. See [docs/ROADMAP.md](docs/ROADMAP.md).
+Private rooms by code, five modes, four maps that fall apart, seven special weapons, eight characters, English and Brazilian Portuguese. What has and has not been verified is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## Requirements
+## Play from this repository
 
-- Node.js 24 or newer
-- Godot 4.8 (standard build, not .NET), found in this order: the `GODOT` environment variable, `.tools/godot/`, then `godot` on `PATH`
+Needs Node.js 24 or newer and Godot 4.8 (standard build, not .NET), found in this order: the `GODOT` environment variable, `.tools/godot/`, then `godot` on `PATH`.
 
-## Commands
+1. `npm install`
+2. `npm run server` in one terminal
+3. `npm run play` in another, once per player
 
-| Command | What it does |
-|---|---|
-| `npm install` | Install backend dependencies |
-| `npm run play` | Play the practice arena |
-| `npm run editor` | Open the client in the Godot editor |
-| `npm run server` | Start the game server on port 2567 (set `PORT` to change it) |
-| `npm test` | Run every check in parallel |
-| `npm run sync` | Copy shared JSON to the client and regenerate the reference traces |
-
-Run `npm run sync` after changing anything in `shared/configurations`, `shared/protocols` or the server's movement or arrow code.
+In the game: Play, Create room, share the code. Practice needs no server. To play with friends elsewhere, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Controls
 
@@ -28,18 +20,36 @@ Run `npm run sync` after changing anything in `shared/configurations`, `shared/p
 |---|---|---|
 | Move | A / D or arrows | Left stick or D-pad |
 | Jump, double jump | W / Space / Up | A |
-| Crouch | S / Down | Stick or D-pad down |
+| Crouch, brace against wind | S / Down | Stick or D-pad down |
 | Drop through wood | Crouch + jump | Crouch + jump |
 | Sprint (if enabled) | Shift | Left shoulder |
 | Aim | Mouse | Right stick |
 | Draw the bow, release to shoot | Left mouse button | Right trigger |
-| Collect an arrow | E | X |
-| Fullscreen | F11 | – |
+| Collect | E | X |
+| Aim and throw the special weapon | Right mouse button or F | Left trigger or right shoulder |
+| Drop the special weapon | Q | B |
+| Taunt | T | Y |
+| Menu, fullscreen | Esc, F11 | Start, – |
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm test` | Every check in parallel |
+| `npm run build:windows` | Windows game in `build/windows` |
+| `npm run load-test` | Rooms full of bots over real connections |
+| `npm run balance` | Bot matches on every map and mode |
+| `npm run sync` | Copy shared JSON to the client and regenerate the reference traces |
+| `npm run editor` | Open the client in the Godot editor |
+| `node tools/make-audio.mjs` | Regenerate all sounds and music |
+
+Run `npm run sync` after changing anything in `shared/configurations`, `shared/protocols` or the server's movement, arrow or terrain code. The PostgreSQL test only runs when `TEST_DATABASE_URL` points at an empty database.
 
 ## Layout
 
-- `client/godot`: Godot client. Input, prediction, rendering, UI.
-- `server`: authoritative Colyseus server in TypeScript.
+- `client/godot`: Godot client. Input, prediction, rendering, sound, UI.
+- `server`: authoritative Colyseus server and HTTP API in TypeScript.
 - `shared`: types, protocol, tuning values and maps used by both.
-- `infrastructure`: deployment files (Milestone 8, empty for now).
-- `docs`: design and technical documentation.
+- `infrastructure`: Docker Compose, Nginx and image for the VPS.
+- `tools`: development scripts.
+- `docs`: [design](docs/GDD.md), [technical](docs/TECHNICAL.md), [network](docs/NETWORK.md), [art and sound](docs/ART_DIRECTION.md), [deployment](docs/DEPLOYMENT.md), [changelog](docs/CHANGELOG.md).
