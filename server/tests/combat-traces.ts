@@ -1,6 +1,6 @@
 import { ARROW, Button, MOVEMENT } from "@arrow-chaos/shared";
 import { createPlayerBody } from "../src/entities/player-body.ts";
-import { DEFAULT_MAP_ID, MAPS } from "../src/maps/map-registry.ts";
+import { TRAINING_MAP_ID, MAPS } from "../src/maps/map-registry.ts";
 import { ArenaSimulation } from "../src/simulation/arena-simulation.ts";
 import { mulberry32 } from "./random.ts";
 
@@ -33,7 +33,7 @@ export interface CombatTrace {
 /** Four players running, shooting and collecting at random, recorded from the server simulation. */
 export function buildCombatTraces() {
   const traces = Array.from({ length: TRACES }, (_, i) => recordCombat(1000 + i, i % 2 === 0));
-  return { mapId: DEFAULT_MAP_ID, spawns: SPAWNS, respawnEvery: RESPAWN_EVERY, sampleEvery: SAMPLE_EVERY, traces };
+  return { mapId: TRAINING_MAP_ID, spawns: SPAWNS, respawnEvery: RESPAWN_EVERY, sampleEvery: SAMPLE_EVERY, traces };
 }
 
 export function recordCombat(
@@ -41,7 +41,7 @@ export function recordCombat(
   doubleJump: boolean,
   inspect: (simulation: ArenaSimulation) => void = () => {},
 ): CombatTrace {
-  const map = MAPS.get(DEFAULT_MAP_ID)!;
+  const map = MAPS.get(TRAINING_MAP_ID)!;
   const random = mulberry32(seed);
   const gravityScale = seed % 5 === 1 ? 0.55 : 1;
   const wind = [0, 0, 115, 0, -115][seed % 5]!;

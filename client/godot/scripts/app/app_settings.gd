@@ -12,6 +12,10 @@ var character := "knight"
 var server_url := DEFAULT_SERVER
 var language := ""
 var fullscreen := false
+## 0 to 1.
+var music_volume := 0.6
+var effects_volume := 0.8
+var interface_volume := 0.7
 
 
 func _enter_tree() -> void:
@@ -36,6 +40,9 @@ func load_from_disk() -> void:
 	server_url = file.get_value(SECTION, "server_url", server_url)
 	language = file.get_value(SECTION, "language", "en")
 	fullscreen = file.get_value(SECTION, "fullscreen", fullscreen)
+	music_volume = file.get_value(SECTION, "music_volume", music_volume)
+	effects_volume = file.get_value(SECTION, "effects_volume", effects_volume)
+	interface_volume = file.get_value(SECTION, "interface_volume", interface_volume)
 
 
 func save() -> void:
@@ -45,6 +52,9 @@ func save() -> void:
 	file.set_value(SECTION, "server_url", server_url)
 	file.set_value(SECTION, "language", language)
 	file.set_value(SECTION, "fullscreen", fullscreen)
+	file.set_value(SECTION, "music_volume", music_volume)
+	file.set_value(SECTION, "effects_volume", effects_volume)
+	file.set_value(SECTION, "interface_volume", interface_volume)
 	file.save(PATH)
 
 

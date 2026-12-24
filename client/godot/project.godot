@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="ARROW CHAOS"
-config/version="0.2.0"
+config/version="1.0.0"
 run/main_scene="res://scenes/menu/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 boot_splash/bg_color=Color(0.11, 0.13, 0.25, 1)
@@ -12,7 +12,9 @@ boot_splash/show_image=false
 [autoload]
 
 Settings="*res://scripts/app/app_settings.gd"
+Sound="*res://scripts/audio/sound_director.gd"
 Net="*res://scripts/network/network_session.gd"
+Account="*res://scripts/network/account_service.gd"
 
 [debug]
 

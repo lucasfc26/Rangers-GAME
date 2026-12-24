@@ -17,8 +17,8 @@
     "sync": "node tools/sync-client-data.ts",
     "test": "node tools/check-all.mjs",
     "test:server": "npm test -w @arrow-chaos/server",
-    "test:client": "node tools/godot.mjs --headless --fixed-fps 60 --quit-after 30000 res://tests/run_tests.tscn",
-    "test:online": "node tools/online.mjs --headless res://tests/online_tests.tscn",
+    "test:client": "node tools/godot.mjs --strict --headless --fixed-fps 60 --quit-after 30000 res://tests/run_tests.tscn",
+    "test:online": "node tools/online.mjs --strict --headless res://tests/online_tests.tscn",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

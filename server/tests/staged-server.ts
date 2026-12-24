@@ -1,6 +1,8 @@
 import { type MatchSettings, WEAPONS } from "@arrow-chaos/shared";
+import { createApi } from "../src/api/http-api.ts";
 import { createGameServer } from "../src/app.ts";
 import type { MatchEntrant } from "../src/entities/fighter.ts";
+import { FileStore } from "../src/persistence/file-store.ts";
 import { ArenaRoom } from "../src/rooms/arena-room.ts";
 import type { Match } from "../src/simulation/match.ts";
 
@@ -23,5 +25,8 @@ class StagedRoom extends ArenaRoom {
 }
 
 const port = Number(process.env.PORT);
+const store = new FileStore();
+ArenaRoom.store = store;
+createApi(store).listen(port + 1);
 await createGameServer(StagedRoom).listen(port);
 console.log(`Staged server on port ${port}`);

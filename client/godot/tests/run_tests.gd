@@ -236,7 +236,7 @@ func _test_scene_movement(game: PracticeArena) -> void:
 	_check(game.player.body.vx == 0.0, "the character stops when input is released")
 
 	_check(await _count_jumps(game) == 2, "two jumps with double jump enabled")
-	(game.get_node("Hud/%DoubleJump") as CheckButton).button_pressed = false
+	(game.get_node("Hud") as PracticeHud)._double_jump.button_pressed = false
 	_check(not game.rules.double_jump, "the HUD switch changes the rule")
 	_check(await _count_jumps(game) == 1, "one jump with double jump disabled")
 

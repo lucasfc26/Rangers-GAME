@@ -82,7 +82,7 @@ func _test_room_for_eight() -> void:
 	await _until("the ninth player to be refused", func() -> bool: return reasons.size() == 1)
 	_check(reasons == ["error.room_full"], "a full room is explained: %s" % str(reasons))
 
-	host.send_settings({"sprint": true, "speedScale": 110})
+	host.send_settings({"sprint": true, "speedScale": 110, "map": "proving_grounds"})
 	await _until("everyone to see the new rules", func() -> bool:
 		return guests.all(func(g: NetworkSession) -> bool: return g.settings()["speedScale"] == 110 and g.settings()["sprint"])
 	)
@@ -102,7 +102,7 @@ func _test_room_for_eight() -> void:
 
 ## Plays in the real match scene with 120 ms of extra latency and a connection drop.
 func _test_match_with_latency() -> void:
-	Net.create_room(Settings.server_url, {"name": "Me", "character": "knight"})
+	Net.create_room(Settings.server_url, {"name": "Me", "character": "knight"}, {"map": "proving_grounds"})
 	await _until("the room", func() -> bool: return Net.me() != null)
 	Net.room().set_latency(120, 20)
 	var friend := _session()
@@ -169,6 +169,7 @@ func _test_match_with_latency() -> void:
 ## The shot flies at once, lands where the server says, and everyone sees it.
 func _test_shot(game: MatchScene, friend: NetworkSession) -> void:
 	_check(game.arrows.is_armed(), "the match starts with an arrow in hand")
+	# Steep enough to land: off a wall the arrow would drop, which the server handles.
 	var target := game.predictor.body.feet() + Vector2(150, -200)
 	_mouse(target, true)
 	await _physics_ticks(25)

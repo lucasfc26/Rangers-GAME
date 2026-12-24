@@ -4,8 +4,8 @@
 [ext_resource type="Script" path="res://scripts/arena/arena_backdrop.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/arena/arena_view.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/effects/puff_layer.gd" id="4"]
-[ext_resource type="Script" path="res://scripts/characters/knight_placeholder.gd" id="5"]
-[ext_resource type="PackedScene" path="res://scenes/ui/practice_hud.tscn" id="6"]
+[ext_resource type="Script" path="res://scripts/characters/character_view.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/ui/practice_hud.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/weapons/arrows_view.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/weapons/aim_preview.gd" id="8"]
 
@@ -33,4 +33,5 @@ script = ExtResource("4")
 visible = false
 script = ExtResource("8")
 
-[node name="Hud" parent="." instance=ExtResource("6")]
+[node name="Hud" type="CanvasLayer" parent="."]
+script = ExtResource("6")

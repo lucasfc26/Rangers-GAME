@@ -1,0 +1,40 @@
+{
+  "id": "castle_ruins",
+  "name": "Castle Ruins",
+  "theme": "castle",
+  "width": 1600,
+  "height": 900,
+  "eliminationY": 880,
+  "platforms": [
+    { "id": "hall", "x": 560, "y": 770, "w": 480, "h": 70, "kind": "solid", "material": "stone" },
+    { "id": "throne", "x": 740, "y": 690, "w": 120, "h": 80, "kind": "solid", "material": "stone" },
+    { "id": "keep", "x": 700, "y": 510, "w": 200, "h": 40, "kind": "solid", "material": "stone" },
+    { "id": "crown", "x": 720, "y": 350, "w": 160, "h": 24, "kind": "oneway", "material": "wood" },
+    { "id": "court_left", "x": 60, "y": 760, "w": 300, "h": 80, "kind": "solid", "material": "stone" },
+    { "id": "court_right", "x": 1240, "y": 760, "w": 300, "h": 80, "kind": "solid", "material": "stone" },
+    { "id": "bridge_left", "x": 380, "y": 760, "w": 160, "h": 24, "kind": "oneway", "material": "wood" },
+    { "id": "bridge_right", "x": 1060, "y": 760, "w": 160, "h": 24, "kind": "oneway", "material": "wood" },
+    { "id": "step_left", "x": 250, "y": 675, "w": 120, "h": 24, "kind": "oneway", "material": "wood" },
+    { "id": "step_right", "x": 1230, "y": 675, "w": 120, "h": 24, "kind": "oneway", "material": "wood" },
+    { "id": "rampart_left", "x": 60, "y": 590, "w": 180, "h": 44, "kind": "solid", "material": "stone" },
+    { "id": "rampart_right", "x": 1360, "y": 590, "w": 180, "h": 44, "kind": "solid", "material": "stone" },
+    { "id": "gallery_left", "x": 290, "y": 510, "w": 200, "h": 24, "kind": "oneway", "material": "wood" },
+    { "id": "gallery_right", "x": 1110, "y": 510, "w": 200, "h": 24, "kind": "oneway", "material": "wood" },
+    { "id": "slab_left", "x": 540, "y": 600, "w": 140, "h": 24, "kind": "oneway", "material": "fragile" },
+    { "id": "slab_right", "x": 920, "y": 600, "w": 140, "h": 24, "kind": "oneway", "material": "fragile" },
+    { "id": "battlement_left", "x": 500, "y": 430, "w": 140, "h": 24, "kind": "oneway", "material": "wood" },
+    { "id": "battlement_right", "x": 960, "y": 430, "w": 140, "h": 24, "kind": "oneway", "material": "wood" },
+    { "id": "turret_left", "x": 120, "y": 430, "w": 120, "h": 40, "kind": "solid", "material": "stone" },
+    { "id": "turret_right", "x": 1360, "y": 430, "w": 120, "h": 40, "kind": "solid", "material": "stone" }
+  ],
+  "spawns": [
+    { "x": 200, "y": 760 },
+    { "x": 1400, "y": 760 },
+    { "x": 610, "y": 770 },
+    { "x": 990, "y": 770 },
+    { "x": 110, "y": 590 },
+    { "x": 1490, "y": 590 },
+    { "x": 390, "y": 510 },
+    { "x": 1210, "y": 510 }
+  ]
+}

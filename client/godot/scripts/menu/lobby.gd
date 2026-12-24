@@ -5,6 +5,8 @@ extends Control
 var _cards: Array[PlayerCard] = []
 var _rules: RulesPanel
 var _code: Label
+## Shows the biome of the chosen map.
+var _backdrop := ArenaBackdrop.new()
 var _copy: Button
 var _main_action: Button
 var _team_action: Button
@@ -16,7 +18,7 @@ var _shown_editable := false
 func _ready() -> void:
 	theme = UiKit.theme()
 	PlayerInput.register_actions()
-	add_child(ArenaBackdrop.new())
+	add_child(_backdrop)
 	var columns := HBoxContainer.new()
 	columns.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 28)
 	columns.add_theme_constant_override(&"separation", 24)
@@ -27,6 +29,7 @@ func _ready() -> void:
 	Net.state_changed.connect(_refresh)
 	Net.notice.connect(func(reason: String) -> void: _status.text = tr(reason))
 	Net.left.connect(_on_left)
+	Sound.set_mood(SoundDirector.Mood.CALM)
 	_refresh()
 	_main_action.grab_focus.call_deferred()
 
@@ -55,6 +58,11 @@ func _build_seats() -> Control:
 	for slot: int in int(GameData.protocol()["limits"]["maxPlayers"]):
 		var card := PlayerCard.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.character_changed.connect(func(id: String) -> void:
+			Settings.character = id
+			Settings.save()
+			Net.send_profile(Settings.profile())
+		)
 		_cards.append(card)
 		grid.add_child(card)
 	column.add_child(grid)
@@ -123,6 +131,7 @@ func _refresh() -> void:
 	_main_action.text = tr("lobby.start") if Net.is_host() else tr("lobby.not_ready" if me.ready else "lobby.ready")
 	if state.settings != _shown_settings or Net.is_host() != _shown_editable:
 		_shown_settings = state.settings
+		_backdrop.show_theme(GameData.arena_map(Net.settings()["map"]).theme)
 		_shown_editable = Net.is_host()
 		_rules.show_settings(Net.settings(), _shown_editable)
 

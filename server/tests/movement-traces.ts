@@ -1,6 +1,6 @@
 import { Button, MOVEMENT, type MapDefinition, type MovementRules } from "@arrow-chaos/shared";
 import { createPlayerBody } from "../src/entities/player-body.ts";
-import { DEFAULT_MAP_ID, MAPS } from "../src/maps/map-registry.ts";
+import { TRAINING_MAP_ID, MAPS } from "../src/maps/map-registry.ts";
 import { stepMovement } from "../src/simulation/movement.ts";
 import { mulberry32 } from "./random.ts";
 
@@ -22,7 +22,7 @@ export interface MovementTrace {
 
 /** Reference movement recorded from the authoritative simulation, replayed by the Godot tests. */
 export function buildMovementTraces(): { mapId: string; traces: MovementTrace[] } {
-  const map = MAPS.get(DEFAULT_MAP_ID)!;
+  const map = MAPS.get(TRAINING_MAP_ID)!;
   const { left, right, jump, crouch, sprint } = Button;
   const both: MovementRules = { doubleJump: true, sprint: true, speedScale: 1, gravityScale: 1, wind: 0 };
   const none: MovementRules = { doubleJump: false, sprint: false, speedScale: 1, gravityScale: 1, wind: 0 };

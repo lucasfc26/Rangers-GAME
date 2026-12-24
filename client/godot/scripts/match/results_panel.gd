@@ -5,6 +5,8 @@ extends PanelContainer
 signal leave_requested
 
 var _title: Label
+## The winners, celebrating.
+var _podium := HBoxContainer.new()
 var _table: GridContainer
 var _duration: Label
 var _host_actions: HBoxContainer
@@ -22,6 +24,8 @@ func _ready() -> void:
 	_title = UiKit.label("", 42, UiKit.RED)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rows.add_child(_title)
+	_podium.alignment = BoxContainer.ALIGNMENT_CENTER
+	rows.add_child(_podium)
 	_table = GridContainer.new()
 	_table.add_theme_constant_override(&"h_separation", 24)
 	rows.add_child(_table)
@@ -51,6 +55,13 @@ func show_results(results: Dictionary) -> void:
 	for player: Dictionary in results["players"]:
 		if results["winners"].has(player["slot"]):
 			names.append(player["name"])
+	for child: Node in _podium.get_children():
+		child.queue_free()
+	for player: Dictionary in results["players"]:
+		if results["winners"].has(player["slot"]):
+			var winner := CharacterPreview.new(Vector2(110, 118), 1.45)
+			winner.show_character(player["character"], _color_of(player), CharacterView.Gesture.VICTORY)
+			_podium.add_child(winner)
 	if names.is_empty():
 		_title.text = tr("results.draw")
 	else:
@@ -68,10 +79,7 @@ func _fill_table(results: Dictionary) -> void:
 		var fired := int(player["arrowsFired"])
 		var accuracy := "%d%%" % roundi(100.0 * player["arrowsHit"] / fired) if fired > 0 else "–"
 		_table.add_child(_cell("%d." % int(player["placement"]), 22))
-		var color := GameData.player_color(int(player["slot"]))
-		if int(player["team"]) >= 0:
-			color = GameData.team_color(int(player["team"]))
-		var title := UiKit.label(player["name"], 22, color.darkened(0.25))
+		var title := UiKit.label(player["name"], 22, _color_of(player).darkened(0.25))
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_table.add_child(title)
 		for value: String in [
@@ -79,6 +87,11 @@ func _fill_table(results: Dictionary) -> void:
 		]:
 			_table.add_child(_cell(value, 20))
 	_duration.text = tr("results.duration") % [int(results["durationSeconds"]) / 60, int(results["durationSeconds"]) % 60]
+
+
+func _color_of(player: Dictionary) -> Color:
+	var team := int(player["team"])
+	return GameData.team_color(team) if team >= 0 else GameData.player_color(int(player["slot"]))
 
 
 func _cell(text: String, font_size: int, color: Color = UiKit.INK) -> Label:

@@ -1,6 +1,8 @@
 /**
  * Runs Godot on the client project, forwarding all arguments. Looks for the engine in the GODOT
  * environment variable, then .tools/godot, then PATH. "--prepare" only refreshes the import cache.
+ * "--strict" fails the run when any script error is printed: Godot itself carries on after one, so a
+ * broken test would otherwise look like a passing one.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
@@ -46,4 +48,13 @@ if (!existsSync(cache) || statSync(cache).mtimeMs < newestScript(project)) {
   const status = run(["--headless", "--import"], ["ignore", "ignore", "inherit"]);
   if (status !== 0) process.exit(status);
 }
-if (process.argv[2] !== "--prepare") process.exit(run(process.argv.slice(2)));
+const args = process.argv.slice(2).filter((argument) => argument !== "--strict");
+if (args[0] === "--prepare") process.exit(0);
+if (args.length === process.argv.length - 2) process.exit(run(args));
+
+const result = spawnSync(findGodot(), ["--path", project, ...args], { encoding: "utf8", maxBuffer: 2 ** 28 });
+const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
+process.stdout.write(output);
+const errors = output.match(/SCRIPT ERROR|Parse Error/g)?.length ?? 0;
+if (errors > 0) console.error(`FAIL ${errors} script errors`);
+process.exit(errors > 0 ? 1 : (result.status ?? 1));

@@ -15,6 +15,8 @@ func _ready() -> void:
 	if not in_match:
 		_add_server()
 		_add_language()
+	for bus: String in ["music", "effects", "interface"]:
+		_add_volume(bus)
 	var fullscreen := CheckButton.new()
 	fullscreen.text = tr("settings.fullscreen")
 	fullscreen.button_pressed = Settings.fullscreen
@@ -47,6 +49,29 @@ func _add_language() -> void:
 		language_changed.emit()
 	)
 	add_child(language)
+
+
+func _add_volume(bus: String) -> void:
+	var row := HBoxContainer.new()
+	var title := UiKit.label(tr("settings.%s" % bus))
+	title.custom_minimum_size.x = 170
+	row.add_child(title)
+	var slider := HSlider.new()
+	slider.max_value = 1.0
+	slider.step = 0.05
+	slider.value = Settings.get("%s_volume" % bus)
+	slider.custom_minimum_size = Vector2(200, 34)
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.value_changed.connect(func(value: float) -> void:
+		Settings.set("%s_volume" % bus, value)
+		Sound.apply_volumes()
+		if bus == "effects":
+			Sound.play("arrow_wood")
+		elif bus == "interface":
+			Sound.play_interface("click")
+	)
+	row.add_child(slider)
+	add_child(row)
 
 
 func _close() -> void:

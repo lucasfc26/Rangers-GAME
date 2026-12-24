@@ -53,7 +53,7 @@ test("only the host changes settings, and only to valid values", async () => {
   guest.send("settings", { sprint: true });
   host.send("settings", { speedScale: 120, maxPlayers: 99, map: "nowhere", admin: true });
   await until("the host's change", () => settingsOf(guest).speedScale === 120);
-  assert.deepEqual(settingsOf(guest), { ...settingsOf(host), sprint: false, maxPlayers: 8, map: "proving_grounds" });
+  assert.deepEqual(settingsOf(guest), { ...settingsOf(host), sprint: false, maxPlayers: 8, map: "castle_ruins" });
   assert.ok(!("admin" in settingsOf(host)));
   host.send("settings", { maxPlayers: 2 });
   await until("the lower limit", () => settingsOf(guest).maxPlayers === 2);
@@ -171,7 +171,7 @@ test("late arrivals watch, unless the host closed the match", async () => {
 });
 
 test("a shot is synchronized: the arrow leaves the hand, hits, and everyone sees the life lost", async () => {
-  const host = await create({ lives: 3 });
+  const host = await create({ lives: 3, map: "proving_grounds" });
   const guest = await join(host.roomId);
   const seen: string[] = [];
   guest.onMessage("events", ({ events }: { events: { type: string }[] }) => seen.push(...events.map((e) => e.type)));

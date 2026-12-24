@@ -1,0 +1,39 @@
+{
+  "id": "volcanic_crater",
+  "name": "Volcanic Crater",
+  "theme": "volcano",
+  "width": 1600,
+  "height": 900,
+  "eliminationY": 880,
+  "platforms": [
+    { "id": "core", "x": 620, "y": 800, "w": 360, "h": 50, "kind": "solid", "material": "stone" },
+    { "id": "anvil", "x": 690, "y": 620, "w": 220, "h": 40, "kind": "solid", "material": "stone" },
+    { "id": "crown", "x": 660, "y": 400, "w": 280, "h": 36, "kind": "solid", "material": "stone" },
+    { "id": "rim_left", "x": 40, "y": 740, "w": 260, "h": 90, "kind": "solid", "material": "stone" },
+    { "id": "rim_right", "x": 1300, "y": 740, "w": 260, "h": 90, "kind": "solid", "material": "stone" },
+    { "id": "slope_left", "x": 300, "y": 780, "w": 130, "h": 50, "kind": "solid", "material": "stone" },
+    { "id": "slope_right", "x": 1170, "y": 780, "w": 130, "h": 50, "kind": "solid", "material": "stone" },
+    { "id": "pillar_left", "x": 680, "y": 715, "w": 70, "h": 85, "kind": "solid", "material": "stone" },
+    { "id": "pillar_right", "x": 850, "y": 715, "w": 70, "h": 85, "kind": "solid", "material": "stone" },
+    { "id": "crust_left", "x": 470, "y": 700, "w": 120, "h": 24, "kind": "oneway", "material": "fragile" },
+    { "id": "crust_right", "x": 1010, "y": 700, "w": 120, "h": 24, "kind": "oneway", "material": "fragile" },
+    { "id": "ledge_left", "x": 120, "y": 650, "w": 170, "h": 26, "kind": "oneway", "material": "stone" },
+    { "id": "ledge_right", "x": 1310, "y": 650, "w": 170, "h": 26, "kind": "oneway", "material": "stone" },
+    { "id": "shelf_left", "x": 350, "y": 610, "w": 160, "h": 26, "kind": "oneway", "material": "stone" },
+    { "id": "shelf_right", "x": 1090, "y": 610, "w": 160, "h": 26, "kind": "oneway", "material": "stone" },
+    { "id": "perch_left", "x": 180, "y": 530, "w": 150, "h": 24, "kind": "oneway", "material": "wood" },
+    { "id": "perch_right", "x": 1270, "y": 530, "w": 150, "h": 24, "kind": "oneway", "material": "wood" },
+    { "id": "flake_left", "x": 430, "y": 460, "w": 150, "h": 24, "kind": "oneway", "material": "fragile" },
+    { "id": "flake_right", "x": 1020, "y": 460, "w": 150, "h": 24, "kind": "oneway", "material": "fragile" }
+  ],
+  "spawns": [
+    { "x": 110, "y": 740 },
+    { "x": 1490, "y": 740 },
+    { "x": 365, "y": 780 },
+    { "x": 1235, "y": 780 },
+    { "x": 649, "y": 800 },
+    { "x": 951, "y": 800 },
+    { "x": 430, "y": 610 },
+    { "x": 1170, "y": 610 }
+  ]
+}

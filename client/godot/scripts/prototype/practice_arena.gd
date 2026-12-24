@@ -1,7 +1,6 @@
 class_name PracticeArena
 extends Node2D
-## Milestones 1 and 2: movement and arrow combat against targets, running offline on the shared
-## rules. The simulation advances in fixed ticks; rendering interpolates between the last two.
+## Offline practice: movement and arrow combat against targets on the shared rules. The simulation advances in fixed ticks; rendering interpolates between the last two.
 
 const MAP_ID := "proving_grounds"
 const RESPAWN_DELAY := 1.2
@@ -30,7 +29,7 @@ var _respawn_in := 0.0
 @onready var _targets: Node2D = $Targets
 @onready var _arrows: ArrowsView = $ArrowsView
 @onready var _puffs: PuffLayer = $PuffLayer
-@onready var _knight: KnightPlaceholder = $Knight
+@onready var _knight: CharacterView = $Knight
 @onready var _preview: AimPreview = $AimPreview
 @onready var _hud: PracticeHud = $Hud
 
@@ -43,7 +42,7 @@ func _ready() -> void:
 	_map = GameData.arena_map(MAP_ID)
 	simulation = ArenaSimulation.new(_map, movement, _arrow_config, rules)
 	_arena.show_map(_map)
-	_knight.setup(movement)
+	_knight.setup(Settings.character, GameData.player_color(0))
 	_hud.show_rules(rules)
 	_hud.rules_changed.connect(_on_rules_changed)
 
@@ -86,14 +85,16 @@ func _show_movement(events: int, fall_speed: float) -> void:
 	_knight.react(events)
 	if events & MovementSimulation.EVENT_JUMPED:
 		_puffs.dust(_previous_feet, 0.6)
+		Sound.play("jump", _previous_feet, -8.0)
 	if events & MovementSimulation.EVENT_DOUBLE_JUMPED:
 		_puffs.ring(_previous_feet)
+		Sound.play("double_jump", _previous_feet, -8.0)
 	if events & MovementSimulation.EVENT_LANDED:
 		_puffs.dust(player.body.feet(), clampf(fall_speed / 500.0, 0.3, 1.4))
 	if events & MovementSimulation.EVENT_ELIMINATED:
 		_respawn_in = RESPAWN_DELAY
 		_knight.hide()
-		_hud.show_notice("You fell! Respawning…")
+		_hud.show_notice(tr("practice.fell"))
 
 
 func _show_event(event: ArenaEvent) -> void:
@@ -102,10 +103,13 @@ func _show_event(event: ArenaEvent) -> void:
 		ArenaEvent.Type.FIRED:
 			shots += 1
 			_knight.release_bow()
+			Sound.play("arrow_shot", arrow.tip())
 		ArenaEvent.Type.STRUCK_PLATFORM:
 			_puffs.dust(arrow.tip(), 0.5)
+			Sound.play("arrow_stone" if event.material == "stone" else "arrow_wood", arrow.tip())
 		ArenaEvent.Type.STRUCK_PLAYER:
 			_puffs.burst(arrow.tip())
+			Sound.play("arrow_player", arrow.tip())
 			if event.player == PLAYER_ID:
 				_knight.hurt()
 			else:
@@ -113,6 +117,7 @@ func _show_event(event: ArenaEvent) -> void:
 				_dummies[event.player].hit()
 		ArenaEvent.Type.COLLECTED:
 			_puffs.ring(player.body.feet())
+			Sound.play("arrow_pickup", arrow.tip())
 		ArenaEvent.Type.RETURNED:
 			_previous_tips[arrow.id] = arrow.tip()
 			_puffs.ring(arrow.tip())
@@ -143,7 +148,7 @@ func _process(delta: float) -> void:
 		_preview.show_shot(simulation.preview_shot(player), charge, feet)
 	else:
 		_preview.hide()
-	_hud.show_status(body, rules, armed, charge, shots, hits)
+	_hud.show_status(armed, charge, shots, hits)
 
 
 func _unhandled_input(event: InputEvent) -> void:

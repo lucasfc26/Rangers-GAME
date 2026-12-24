@@ -17,12 +17,14 @@ var _arrows_view := ArrowsView.new()
 var _items := ItemsView.new()
 var _preview := AimPreview.new()
 var _throw_preview := AimPreview.new()
+var _backdrop := ArenaBackdrop.new()
 ## Everything that shakes with the ground.
 var _world := Node2D.new()
 var _hazards := HazardView.new()
 var _map: ArenaMap
 var _rules: MovementRules
 var _terrain := ""
+var _countdown_shown := 0
 var _puffs := PuffLayer.new()
 var _hud := MatchHud.new()
 
@@ -30,7 +32,7 @@ var _hud := MatchHud.new()
 func _ready() -> void:
 	PlayerInput.register_actions()
 	Engine.physics_ticks_per_second = int(GameData.movement_config().tick_rate)
-	add_child(ArenaBackdrop.new())
+	add_child(_backdrop)
 	for child: Node in [_arena, _items, _arrows_view, _players, _hazards, _puffs, _preview, _throw_preview]:
 		_world.add_child(child)
 	add_child(_world)
@@ -52,6 +54,7 @@ func _start_round() -> void:
 	var settings := Net.settings()
 	var map := GameData.arena_map(settings["map"])
 	_map = map
+	_backdrop.show_theme(map.theme)
 	_items.clear()
 	var rules := MovementRules.create(settings["doubleJump"], settings["sprint"], float(settings["speedScale"]) / 100.0)
 	_rules = rules
@@ -101,7 +104,27 @@ func _on_state_changed() -> void:
 		predictor.reconcile(me, state.phase == "playing")
 	arrows.receive(state, me, predictor.pending_buttons())
 	_items.receive(state, int(me.slot))
+	_update_phase(state, me)
 	_hud.show_state(state, me, Net.is_host(), holders, color_of)
+
+
+## Countdown beeps, music and the winners' cheer.
+func _update_phase(state: ArenaState, me: ArenaState.PlayerState) -> void:
+	if state.phase == "countdown":
+		var seconds := ceili(state.countdown / 60.0)
+		if seconds != _countdown_shown:
+			_countdown_shown = seconds
+			Sound.play_interface("countdown")
+	elif state.phase == "playing" and _hud.phase == "countdown":
+		_countdown_shown = 0
+		Sound.play_interface("go")
+	if state.phase == "results" and _hud.phase != "results":
+		var winners: Array = JSON.parse_string(state.results)["winners"]
+		Sound.play_ending(winners.has(float(me.slot)) or not me.inMatch)
+		for slot: int in _views:
+			_views[slot].celebrating = winners.has(float(slot))
+	elif state.phase != "results":
+		Sound.set_mood(MatchSounds.mood_for(state, _teams))
 
 
 ## The ground, gravity and wind the server simulates with, needed before replaying inputs.
@@ -133,6 +156,7 @@ func _physics_process(_delta: float) -> void:
 	Net.send_input(seq, buttons, aim)
 	if playing and arrows.step(buttons, seq):
 		_views[me.slot].shoot()
+		Sound.play("arrow_shot", predictor.body.feet())
 
 
 func _process(delta: float) -> void:
@@ -183,6 +207,8 @@ func _on_events(tick: int, events: Array) -> void:
 
 func _show_event(event: Dictionary) -> void:
 	var at := Vector2(event["x"], event["y"])
+	if event["type"] != "shot" or int(event["player"]) != int(Net.me().slot):
+		MatchSounds.play_event(event, at)
 	var view: PlayerView = _views.get(int(event.get("player", -1)))
 	match event["type"]:
 		"shot":
@@ -219,7 +245,14 @@ func _show_event(event: Dictionary) -> void:
 			_hud.announce_stage(int(str(event["what"])))
 		"clang", "crate_land":
 			_puffs.dust(at, 0.8)
-		"pickup", "returned":
+		"throw":
+			if view != null:
+				view.throw_item()
+		"pickup":
+			_puffs.ring(at)
+			if view != null:
+				view.pick_up()
+		"returned":
 			_puffs.ring(at)
 		"out":
 			_hud.announce_elimination(event)

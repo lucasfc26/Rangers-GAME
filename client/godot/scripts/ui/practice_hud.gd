@@ -1,18 +1,49 @@
 class_name PracticeHud
 extends CanvasLayer
-## Panel for the offline practice arena: host rules, live state and shooting results.
+## Panel of the offline practice arena: rules to try, controls and shooting results.
 
 signal rules_changed(double_jump: bool, sprint: bool)
 
-@onready var _double_jump: CheckButton = %DoubleJump
-@onready var _sprint: CheckButton = %Sprint
-@onready var _status: Label = %Status
-@onready var _notice: Label = %Notice
+var _double_jump := _toggle("setting.doubleJump")
+var _sprint := _toggle("setting.sprint")
+var _status := UiKit.label("", 17)
+var _notice := UiKit.banner("", 34)
 
 
 func _ready() -> void:
-	_double_jump.toggled.connect(_on_rule_toggled)
-	_sprint.toggled.connect(_on_rule_toggled)
+	var root := Control.new()
+	root.theme = UiKit.theme()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+	var panel := PanelContainer.new()
+	panel.position = Vector2(14, 14)
+	panel.add_theme_stylebox_override(&"panel", UiKit.box(Color(UiKit.PARCHMENT, 0.94), UiKit.WOOD_DARK, 14, 3, 14))
+	root.add_child(panel)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override(&"separation", 4)
+	panel.add_child(rows)
+	rows.add_child(UiKit.label(tr("menu.practice"), 24))
+	for toggle: CheckButton in [_double_jump, _sprint]:
+		toggle.toggled.connect(func(_on: bool) -> void: rules_changed.emit(_double_jump.button_pressed, _sprint.button_pressed))
+		rows.add_child(toggle)
+	rows.add_child(_status)
+	var help := UiKit.banner(tr("practice.controls"), 17)
+	help.position = Vector2(1130, 16)
+	help.size.x = 454
+	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	root.add_child(help)
+	_notice.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_notice.offset_top = 240
+	root.add_child(_notice)
+
+
+## Space and Enter belong to the game here, so the toggles never take the focus.
+func _toggle(key: String) -> CheckButton:
+	var toggle := CheckButton.new()
+	toggle.text = tr(key)
+	toggle.focus_mode = Control.FOCUS_NONE
+	return toggle
 
 
 func show_rules(rules: MovementRules) -> void:
@@ -21,30 +52,12 @@ func show_rules(rules: MovementRules) -> void:
 
 
 ## charge is the bow's draw from 0 to 1.
-func show_status(
-	body: PlayerBody, rules: MovementRules, armed: bool, charge: float, shots: int, hits: int
-) -> void:
-	var state := "Airborne"
-	if not body.alive:
-		state = "Eliminated"
-	elif body.crouching:
-		state = "Crouching"
-	elif body.grounded:
-		state = "Grounded"
-	var max_jumps := 2 if rules.double_jump else 1
-	var jumps_left := maxi(max_jumps - body.jumps_used, 0) if body.alive else 0
-	var arrow := "none, collect one"
+func show_status(armed: bool, charge: float, shots: int, hits: int) -> void:
+	var arrow := tr("practice.no_arrow")
 	if armed:
-		arrow = "drawing %d%%" % roundi(charge * 100.0) if charge > 0.0 else "ready"
-	_status.text = "Arrow: %s\nShots %d   Hits %d\n%s, %d px/s\nJumps left %d of %d" % [
-		arrow, shots, hits, state, roundi(absf(body.vx)), jumps_left, max_jumps
-	]
+		arrow = tr("practice.drawing") % roundi(charge * 100.0) if charge > 0.0 else tr("practice.ready")
+	_status.text = "%s\n%s" % [arrow, tr("practice.score") % [shots, hits]]
 
 
 func show_notice(text: String) -> void:
 	_notice.text = text
-	_notice.visible = not text.is_empty()
-
-
-func _on_rule_toggled(_pressed: bool) -> void:
-	rules_changed.emit(_double_jump.button_pressed, _sprint.button_pressed)

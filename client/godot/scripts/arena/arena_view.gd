@@ -294,4 +294,7 @@ func _draw_boundary() -> void:
 		PackedVector2Array([Vector2(0, top), Vector2(_map.width, top), Vector2(_map.width, _map.height), Vector2(0, _map.height)]),
 		PackedColorArray([Color(deep, 0.0), Color(deep, 0.0), deep, deep])
 	)
-	draw_dashed_line(Vector2(0, _map.elimination_y), Vector2(_map.width, _map.elimination_y), Color("ff5d5d"), 4.0, 22.0, true, true)
+	var from := Vector2(0, _map.elimination_y)
+	var to := Vector2(_map.width, _map.elimination_y)
+	draw_line(from, to, Color(CartoonDraw.INK, 0.75), 9.0, true)
+	draw_dashed_line(from, to, Color("ff5d5d"), 4.0, 22.0, true, true)

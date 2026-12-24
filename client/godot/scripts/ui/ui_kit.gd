@@ -125,5 +125,6 @@ static func banner(text: String, size: int, color: Color = Color("fff3d0")) -> L
 static func button(text: String, action: Callable) -> Button:
 	var result := Button.new()
 	result.text = text
+	result.pressed.connect(func() -> void: Sound.play_interface("click"))
 	result.pressed.connect(action)
 	return result

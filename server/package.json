@@ -6,15 +6,18 @@
   "scripts": {
     "dev": "node --watch src/index.ts",
     "start": "node src/index.ts",
+    "api": "node src/api/index.ts",
     "test": "node --test --test-force-exit --test-timeout=60000 \"tests/**/*.test.ts\""
   },
   "dependencies": {
     "@arrow-chaos/shared": "^0.1.0",
     "@colyseus/core": "^0.18.30",
     "@colyseus/schema": "^5.0.53",
-    "@colyseus/ws-transport": "^0.18.5"
+    "@colyseus/ws-transport": "^0.18.5",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
-    "@colyseus/sdk": "^0.18.10"
+    "@colyseus/sdk": "^0.18.10",
+    "@types/pg": "^8.23.1"
   }
 }

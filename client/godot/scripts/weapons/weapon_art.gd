@@ -10,7 +10,13 @@ const RED := Color("d8433f")
 
 
 static func weapon(canvas: CanvasItem, id: String, at: Vector2, angle: float, size: float = 1.0, clock: float = 0.0) -> void:
-	canvas.draw_set_transform(at, angle, Vector2.ONE * size)
+	weapon_in(canvas, id, Transform2D(angle, Vector2.ONE * size, 0.0, at), clock)
+	canvas.draw_set_transform(Vector2.ZERO)
+
+
+## Like weapon(), under any transform. Leaves the canvas transform changed.
+static func weapon_in(canvas: CanvasItem, id: String, where: Transform2D, clock: float = 0.0) -> void:
+	canvas.draw_set_transform_matrix(where)
 	match id:
 		"hammer":
 			_shaft(canvas, Vector2(-20, 0), Vector2(12, 0), 5.0)
@@ -51,7 +57,6 @@ static func weapon(canvas: CanvasItem, id: String, at: Vector2, angle: float, si
 			_shaft(canvas, Vector2(-38, 0), Vector2(18, 0), 4.0)
 			_shape(canvas, [Vector2(14, -6), Vector2(33, 0), Vector2(14, 6), Vector2(18, 0)], STEEL)
 			_shape(canvas, [Vector2(12, 0), Vector2(3, -8), Vector2(-2, -4), Vector2(5, 0), Vector2(-2, 4), Vector2(3, 8)], RED)
-	canvas.draw_set_transform(Vector2.ZERO)
 
 
 ## Bottom centre at the given point.

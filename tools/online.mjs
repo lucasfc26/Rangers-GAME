@@ -8,10 +8,10 @@ const own = process.argv.slice(2);
 const user = own.filter((argument) => argument.startsWith("--out="));
 const staged = own.includes("--staged");
 const engine = own.filter((argument) => !user.includes(argument) && argument !== "--staged");
-const port = 26590 + Math.floor(Math.random() * 300);
+const port = 26590 + 2 * Math.floor(Math.random() * 150);
 const server = spawn(process.execPath, [staged ? "server/tests/staged-server.ts" : "server/src/index.ts"], {
   cwd: root,
-  env: { ...process.env, PORT: String(port) },
+  env: { ...process.env, PORT: String(port), DATA_FILE: "none" },
   stdio: ["ignore", "pipe", "inherit"],
 });
 await new Promise((resolve, reject) => {

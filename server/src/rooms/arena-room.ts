@@ -4,6 +4,7 @@ import {
   LIMITS,
   MATCH,
   type MatchPhase,
+  type MatchResults,
   type MatchSettings,
   mergeSettings,
   MOVEMENT,
@@ -16,14 +17,22 @@ import type { MatchEntrant } from "../entities/fighter.ts";
 import { MAPS } from "../maps/map-registry.ts";
 import { InputQueue } from "../networking/input-queue.ts";
 import { Match } from "../simulation/match.ts";
+import type { Store } from "../persistence/store.ts";
 import { ArenaState, PlayerState } from "./arena-state.ts";
 import { parseProfile } from "./player-profile.ts";
 import { publishArrows, publishEnvironment, publishFighter, publishItems } from "./publish.ts";
 import { createRoomCode } from "./room-code.ts";
 
 interface Member {
+  /** Null for guests without an account. */
+  accountId: string | null;
   state: PlayerState;
   inputs: InputQueue;
+}
+
+/** Result of onAuth. */
+interface Seat {
+  accountId: string | null;
 }
 
 /**
@@ -33,6 +42,9 @@ interface Member {
  * the Match simulation through the synchronized state.
  */
 export class ArenaRoom extends Room<{ state: ArenaState }> {
+  /** Where results are saved. Matches work without one. */
+  static store: Store | null = null;
+
   override maxClients = LIMITS.maxPlayers;
   override patchRate = 1000 / PATCH_RATE_HZ;
   override maxMessagesPerSecond = LIMITS.maxMessagesPerSecond;
@@ -45,6 +57,8 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
   #settings: MatchSettings = defaultSettings();
   #match: Match | null = null;
   #resultsTicks = 0;
+  /** Account by slot for the running match; kept when a player leaves early. */
+  #accounts = new Map<number, string>();
 
   override async onCreate(options: unknown): Promise<void> {
     const rooms = await matchMaker.query({});
@@ -84,7 +98,18 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     this.setFixedTimestep(() => this.#step(), MOVEMENT.tickRate);
   }
 
-  override onJoin(client: Client, options: unknown): void {
+  /** An account is optional: an unknown token or a database problem never keeps anyone from playing. */
+  override async onAuth(_client: Client, options: unknown): Promise<Seat> {
+    const token = (options as { token?: unknown } | null)?.token;
+    if (typeof token !== "string" || !ArenaRoom.store) return { accountId: null };
+    const account = await ArenaRoom.store.findByToken(token).catch((error: unknown) => {
+      console.error("Could not look up an account:", error);
+      return null;
+    });
+    return { accountId: account?.id ?? null };
+  }
+
+  override onJoin(client: Client, options: unknown, seat?: Seat): void {
     const slot = this.#freeSlot();
     const state = new PlayerState();
     const profile = parseProfile(options, {
@@ -101,7 +126,10 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     state.inMatch = false;
     state.alive = false;
     state.lastInputSeq = 0;
-    this.#members.set(client.sessionId, { state, inputs: new InputQueue(LIMITS.maxQueuedInputs) });
+    // A second window with the same account plays as a guest, so nothing is counted twice.
+    const known = [...this.#members.values()].some((m) => m.accountId === seat?.accountId);
+    const accountId = known ? null : (seat?.accountId ?? null);
+    this.#members.set(client.sessionId, { accountId, state, inputs: new InputQueue(LIMITS.maxQueuedInputs) });
     this.state.players.set(client.sessionId, state);
     this.#electHost();
   }
@@ -200,6 +228,7 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
       if (member.state.connected) entrants.push(member);
     }
     entrants.sort((a, b) => a.state.slot - b.state.slot);
+    this.#accounts = new Map(entrants.flatMap((m) => (m.accountId ? [[m.state.slot, m.accountId] as const] : [])));
     this.#match = this.createMatch(
       this.#settings,
       entrants.map(({ state: { slot, name, character, team } }) => ({
@@ -264,8 +293,17 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
       this.state.results = JSON.stringify(match.results);
       this.#resultsTicks = 0;
       this.#setPhase("results");
+      this.#saveResults(match.results);
       if (!this.#settings.allowSpectators) void this.unlock();
     }
+  }
+
+  #saveResults(results: MatchResults): void {
+    if (!ArenaRoom.store || this.#accounts.size === 0) return;
+    const { map, mode } = this.#settings;
+    ArenaRoom.store.recordMatch({ map, mode, results, accounts: this.#accounts }).catch((error: unknown) => {
+      console.error("Could not save a match:", error);
+    });
   }
 
   #publish(match: Match): void {

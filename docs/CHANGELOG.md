@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0 – 2026-12-24
+
+- Eight characters with their own silhouettes and all animations, including taunt (T), throw, pick up, death and victory.
+- Four maps, each with its own scenery: Castle Ruins, Wildwood, Volcanic Crater, Skyfall.
+- Synthesized sound for every action and layered music that follows the match. Separate volumes.
+- New menu: Play, Character, Statistics, Settings. Characters can also be changed in the lobby. Winners celebrate on the results screen.
+- Guest accounts with match history, statistics and a server ranking, through a small HTTP API. Playing never depends on it. Stored in PostgreSQL, or in a file when no database is configured.
+- Client tests now fail on any script error; before, one could silently cut a test short.
+
 ## 0.6.0 – 2026-12-24
 
 - Platforms are made of pieces of about 40 px that crack, break, leave holes and collapse. Collision follows on both sides (`cells.ts` / `terrain_layout.gd`, compared by fixtures).
