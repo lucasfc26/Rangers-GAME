@@ -21,6 +21,8 @@ class PlayerState:
 			Field.new("eliminations", UINT8),
 			Field.new("chargeTicks", UINT8),
 			Field.new("taunting", BOOLEAN),
+			Field.new("weapon", UINT8),
+			Field.new("aimingThrow", BOOLEAN),
 			Field.new("x", FLOAT64),
 			Field.new("y", FLOAT64),
 			Field.new("vx", FLOAT64),
@@ -77,6 +79,38 @@ class ArrowState:
 		arrow.angle = self.angle
 
 
+## A special weapon that nobody carries.
+class WeaponState:
+	extends Colyseus.Schema
+
+	enum Phase { HELD, FLYING, DROPPED, RESTING }
+
+	static func definition() -> Array:
+		return [
+			Field.new("kind", UINT8),
+			Field.new("phase", UINT8),
+			Field.new("thrower", INT8),
+			Field.new("x", FLOAT32),
+			Field.new("y", FLOAT32),
+			Field.new("vx", FLOAT32),
+			Field.new("vy", FLOAT32),
+			Field.new("lit", BOOLEAN),
+		]
+
+
+class CrateState:
+	extends Colyseus.Schema
+
+	enum Phase { ANNOUNCED, FALLING, LANDED }
+
+	static func definition() -> Array:
+		return [
+			Field.new("phase", UINT8),
+			Field.new("x", FLOAT32),
+			Field.new("y", FLOAT32),
+		]
+
+
 static func definition() -> Array:
 	return [
 		Field.new("protocolVersion", UINT16),
@@ -90,4 +124,6 @@ static func definition() -> Array:
 		Field.new("overtime", BOOLEAN),
 		Field.new("players", MAP, PlayerState),
 		Field.new("arrows", ARRAY, ArrowState),
+		Field.new("weapons", MAP, WeaponState),
+		Field.new("crates", MAP, CrateState),
 	]

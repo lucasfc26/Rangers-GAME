@@ -88,6 +88,14 @@ export class ArenaSimulation {
     return this.arrows.find((arrow) => arrow.holder === playerId);
   }
 
+  /** Distance from a point to the nearest part of a player's hitbox. */
+  gapToPlayer(player: Combatant, x: number, y: number): number {
+    const { body } = player;
+    const dx = Math.max(Math.abs(x - body.x) - this.#movement.hitbox.width / 2, 0);
+    const dy = Math.max(body.y - this.#height(player) - y, y - body.y, 0);
+    return Math.hypot(dx, dy);
+  }
+
   /** Makes a player let go of their arrow where they are. */
   dropArrowOf(player: Combatant): void {
     const arrow = this.arrowHeldBy(player.id);

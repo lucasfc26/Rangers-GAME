@@ -40,3 +40,12 @@ static func player_color(slot: int) -> Color:
 
 static func team_color(team: int) -> Color:
 	return Color(str(match_config()["teamColors"][team]))
+
+
+static func weapons_config() -> Dictionary:
+	return read_json("res://data/weapons.json")
+
+
+## Tuning of a special weapon by its index in the shared list.
+static func weapon_kind(index: int) -> Dictionary:
+	return weapons_config()["kinds"][index]

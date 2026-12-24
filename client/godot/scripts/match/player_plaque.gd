@@ -13,6 +13,7 @@ var _max_lives := 1
 var _armed := false
 var _alive := true
 var _eliminations := 0
+var _weapon := -1
 var _flash := 0.0
 var _is_me := false
 
@@ -32,6 +33,7 @@ func show_player(player: ArenaState.PlayerState, color: Color, max_lives: int, a
 	_alive = player.alive
 	_armed = armed
 	_eliminations = player.eliminations
+	_weapon = int(player.weapon) - 1
 	_is_me = is_me
 	modulate.a = 1.0 if player.alive and player.connected else 0.55
 	queue_redraw()
@@ -61,5 +63,7 @@ func _draw() -> void:
 		draw_string(font, Vector2(32, 46), "×%d" % _lives, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.INK)
 	if _armed:
 		CartoonDraw.arrow(self, Vector2(SIZE.x - 9, 17), -0.35)
+	if _weapon >= 0:
+		WeaponArt.weapon(self, GameData.weapon_kind(_weapon)["id"], Vector2(SIZE.x - 22, 40), -0.5, 0.55)
 	if _eliminations > 0:
-		draw_string(font, Vector2(SIZE.x - 44, 46), "⚔ %d" % _eliminations, HORIZONTAL_ALIGNMENT_RIGHT, 36, 14, UiKit.WOOD_DARK)
+		draw_string(font, Vector2(SIZE.x - 78, 46), "⚔ %d" % _eliminations, HORIZONTAL_ALIGNMENT_RIGHT, 36, 14, UiKit.WOOD_DARK)

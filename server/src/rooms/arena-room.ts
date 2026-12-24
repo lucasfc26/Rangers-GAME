@@ -12,12 +12,13 @@ import {
   ServerMessage,
 } from "@arrow-chaos/shared";
 import { type Client, matchMaker, Room } from "@colyseus/core";
+import type { MatchEntrant } from "../entities/fighter.ts";
 import { MAPS } from "../maps/map-registry.ts";
 import { InputQueue } from "../networking/input-queue.ts";
 import { Match } from "../simulation/match.ts";
 import { ArenaState, PlayerState } from "./arena-state.ts";
 import { parseProfile } from "./player-profile.ts";
-import { publishArrows, publishFighter } from "./publish.ts";
+import { publishArrows, publishFighter, publishItems } from "./publish.ts";
 import { createRoomCode } from "./room-code.ts";
 
 interface Member {
@@ -199,8 +200,7 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
       if (member.state.connected) entrants.push(member);
     }
     entrants.sort((a, b) => a.state.slot - b.state.slot);
-    this.#match = new Match(
-      MAPS.get(this.#settings.map)!,
+    this.#match = this.createMatch(
       this.#settings,
       entrants.map(({ state: { slot, name, character, team } }) => ({
         slot,
@@ -218,9 +218,16 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     if (!this.#settings.allowSpectators) void this.lock();
   }
 
+  /** Tests override this to stage situations. */
+  protected createMatch(settings: MatchSettings, entrants: MatchEntrant[]): Match {
+    return new Match(MAPS.get(settings.map)!, settings, entrants);
+  }
+
   #returnToLobby(): void {
     this.#match = null;
     this.state.arrows.clear();
+    this.state.weapons.clear();
+    this.state.crates.clear();
     for (const { state } of this.#members.values()) {
       state.inMatch = false;
       state.alive = false;
@@ -263,9 +270,10 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
   #publish(match: Match): void {
     for (const { state } of this.#members.values()) {
       const fighter = match.fighter(state.slot);
-      if (fighter && state.inMatch) publishFighter(fighter, state);
+      if (fighter && state.inMatch) publishFighter(match, fighter, state);
     }
     publishArrows(match, this.state);
+    publishItems(match, this.state);
     this.state.elapsed = match.elapsedSeconds;
     this.state.overtime = match.overtime;
   }

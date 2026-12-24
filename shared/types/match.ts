@@ -8,6 +8,12 @@ export type SettingDefinition = { key: string; group: string } & (
 
 export type MatchPhase = "lobby" | "countdown" | "playing" | "results";
 
+/** How a mode bends the common rules. */
+export interface ModeRules {
+  /** Multiplies the time between supply crates. */
+  crateInterval: number;
+}
+
 /** Values the room host can change. Definitions live in configurations/match.json. */
 export interface MatchSettings {
   maxPlayers: number;
@@ -21,6 +27,9 @@ export interface MatchSettings {
   sprint: boolean;
   /** Percent of the normal running speed. */
   speedScale: number;
+  specialWeapons: boolean;
+  /** low, normal or high. */
+  crateFrequency: string;
   durationMinutes: number;
   /** What happens when time runs out: everyone drops to one life, or the most lives win. */
   timeUp: string;

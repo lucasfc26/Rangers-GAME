@@ -56,7 +56,12 @@ func _play(_game: Node) -> void:
 	Input.action_press(&"move_right")
 	await _shoot("06_match", 1.2)
 	Input.action_release(&"move_right")
-	await _shoot("07_fight", 6.0)
+	await _shoot("07_fight", 1.5)
+	Input.action_press(&"throw")
+	await _shoot("07b_throw_aim", 0.4)
+	Input.action_release(&"throw")
+	await _shoot("07c_thrown", 0.25)
+	await _shoot("07d_crates", 2.0)
 	_attack(true)
 	await _shoot("08_aim", 0.9)
 	_attack(false)
@@ -77,6 +82,8 @@ func _physics_process(_delta: float) -> void:
 				buttons |= PlayerButtons.ATTACK
 			if _seq % 20 == i:
 				buttons |= PlayerButtons.INTERACT
+			if (_seq + i * 23) % 110 < 20:
+				buttons |= PlayerButtons.THROW
 			_friends[i].send_input(_seq, buttons, sin(_seq * 0.02 + i) * 3.0)
 
 

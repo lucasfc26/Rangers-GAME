@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 – 2026-12-24
+
+- Seven special weapons in their own slot: hammer, dagger, sword, axe, bomb, boomerang, spear. Hold to aim, release to throw, discard to swap.
+- Supply crates with arrival marker, parachute, weighted contents and host frequency setting.
+- Protocol 5. `node tools/online.mjs --staged` runs scenes against a server that hands out weapons at once.
+
 ## 0.4.0 – 2026-12-24
 
 - Online arrow combat: lives, protection after a hit, knockback, elimination, credit for knocking someone off, draws.

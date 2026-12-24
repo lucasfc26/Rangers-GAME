@@ -126,7 +126,7 @@ func announce_elimination(event: Dictionary) -> void:
 	elif cause == "fall":
 		_feed.add_line(tr("feed.knocked_off") % [attacker, victim])
 	else:
-		_feed.add_line(tr("feed.eliminated") % [attacker, victim])
+		_feed.add_line(tr("feed.eliminated") % [attacker, victim, tr("weapon.%s" % cause)])
 
 
 func show_latency(rtt_ms: float) -> void:

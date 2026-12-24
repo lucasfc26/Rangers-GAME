@@ -1,9 +1,9 @@
 import matchJson from "../configurations/match.json" with { type: "json" };
-import type { MatchSettings, SettingDefinition, SettingValue } from "../types/match.ts";
+import type { MatchSettings, ModeRules, SettingDefinition, SettingValue } from "../types/match.ts";
 
-const { settings, ...rest } = matchJson;
+const { settings, modes, ...rest } = matchJson;
 
-export const MATCH = rest;
+export const MATCH = { ...rest, modes: modes as Record<string, ModeRules> };
 export const SETTING_DEFINITIONS = settings as SettingDefinition[];
 
 export function defaultSettings(): MatchSettings {

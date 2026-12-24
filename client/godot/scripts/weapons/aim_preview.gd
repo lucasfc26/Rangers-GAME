@@ -1,6 +1,6 @@
 class_name AimPreview
 extends Node2D
-## Dotted ballistic path, impact marker and power bar, shown while the bow is drawn.
+## Dotted ballistic path, impact marker and, for the bow, a power bar.
 
 const DOT_SPACING := 20.0
 const WEAK := Color("fff6e4")
@@ -11,7 +11,7 @@ var _charge := 0.0
 var _feet := Vector2.ZERO
 
 
-func show_shot(preview: ArenaSimulation.ShotPreview, charge: float, feet: Vector2) -> void:
+func show_shot(preview: ArenaSimulation.ShotPreview, charge: float = 1.0, feet: Vector2 = Vector2.INF) -> void:
 	_preview = preview
 	_charge = charge
 	_feet = feet
@@ -41,7 +41,8 @@ func _draw() -> void:
 		draw_arc(impact, 11.0, 0.0, TAU, 28, CartoonDraw.INK, 7.0, true)
 		draw_arc(impact, 11.0, 0.0, TAU, 28, color, 3.5, true)
 		draw_circle(impact, 3.5, color, true, -1.0, true)
-	_draw_power(color)
+	if _feet != Vector2.INF:
+		_draw_power(color)
 
 
 func _draw_power(color: Color) -> void:

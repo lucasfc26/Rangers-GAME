@@ -1,0 +1,25 @@
+{
+  "pickupReach": 30,
+  "throwCooldownTicks": 15,
+  "ownerGraceTicks": 20,
+  "looseTicks": 1200,
+  "crate": {
+    "size": 44,
+    "firstTicks": 1200,
+    "minIntervalTicks": 1500,
+    "maxIntervalTicks": 2400,
+    "maxCrates": 2,
+    "warningTicks": 120,
+    "fallSpeed": 170,
+    "frequency": { "low": 1.6, "normal": 1, "high": 0.55 }
+  },
+  "kinds": [
+    { "id": "hammer", "weight": 20, "speed": 620, "gravity": 900, "radius": 13, "knockback": 640, "structureDamage": 4 },
+    { "id": "dagger", "weight": 20, "speed": 1100, "gravity": 180, "radius": 7, "knockback": 220, "structureDamage": 1 },
+    { "id": "sword", "weight": 20, "speed": 780, "gravity": 480, "radius": 10, "knockback": 360, "structureDamage": 1 },
+    { "id": "axe", "weight": 15, "speed": 690, "gravity": 950, "radius": 13, "knockback": 480, "structureDamage": 4 },
+    { "id": "bomb", "weight": 10, "speed": 560, "gravity": 900, "radius": 11, "knockback": 620, "structureDamage": 10, "fuseTicks": 90, "blastRadius": 135, "bounce": 0.45 },
+    { "id": "boomerang", "weight": 10, "speed": 760, "gravity": 0, "radius": 13, "knockback": 320, "structureDamage": 0, "outTicks": 40, "curve": 240 },
+    { "id": "spear", "weight": 5, "speed": 1300, "gravity": 220, "radius": 8, "knockback": 460, "structureDamage": 2 }
+  ]
+}

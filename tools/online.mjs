@@ -1,13 +1,15 @@
-/** Starts a throwaway local server and runs a Godot scene against it: node tools/online.mjs <godot args> [--out=folder]. */
+/** Starts a throwaway local server and runs a Godot scene against it: node tools/online.mjs <godot args> [--out=folder] [--staged].
+ * --staged uses a server that hands out weapons and crates at once, for captures and tests. */
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 
 const root = join(import.meta.dirname, "..");
 const own = process.argv.slice(2);
 const user = own.filter((argument) => argument.startsWith("--out="));
-const engine = own.filter((argument) => !user.includes(argument));
+const staged = own.includes("--staged");
+const engine = own.filter((argument) => !user.includes(argument) && argument !== "--staged");
 const port = 26590 + Math.floor(Math.random() * 300);
-const server = spawn(process.execPath, ["server/src/index.ts"], {
+const server = spawn(process.execPath, [staged ? "server/tests/staged-server.ts" : "server/src/index.ts"], {
   cwd: root,
   env: { ...process.env, PORT: String(port) },
   stdio: ["ignore", "pipe", "inherit"],

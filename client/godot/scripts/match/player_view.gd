@@ -13,6 +13,9 @@ class Look:
 	var charge := 0.0
 	var invulnerable := false
 	var taunting := false
+	## Index of the carried weapon kind, or -1.
+	var weapon := -1
+	var aiming_throw := false
 
 
 var track := SnapshotTrack.new()
@@ -25,6 +28,7 @@ var _last_grounded := true
 var _was_alive := true
 var _connected := true
 var _clock := 0.0
+var _look: Look
 
 
 func setup(player: ArenaState.PlayerState, color: Color, puffs: PuffLayer, is_me: bool) -> void:
@@ -48,6 +52,8 @@ func receive(player: ArenaState.PlayerState, tick: int, armed: bool, max_charge:
 	look.charge = player.chargeTicks / max_charge
 	look.invulnerable = player.invulnerable
 	look.taunting = player.taunting
+	look.weapon = int(player.weapon) - 1
+	look.aiming_throw = player.aimingThrow
 	track.add(tick * SnapshotClock.TICK, Vector2(player.x, player.y), look)
 	_connected = player.connected
 
@@ -80,6 +86,8 @@ func show_at(feet: Vector2, look: Look, delta: float) -> void:
 		_puffs.dust(feet, 0.7)
 	_last_jumps = body.jumps_used
 	_last_grounded = body.grounded
+	_look = look
+	queue_redraw()
 	_knight.pose(body, look.armed, look.charge, delta)
 
 
@@ -89,3 +97,15 @@ func shoot() -> void:
 
 func hurt() -> void:
 	_knight.hurt()
+
+
+## The carried weapon rides on the back, or is raised in the aim direction before a throw.
+func _draw() -> void:
+	if _look == null or _look.weapon < 0:
+		return
+	var id: String = GameData.weapon_kind(_look.weapon)["id"]
+	if _look.aiming_throw:
+		WeaponArt.weapon(self, id, Vector2(0, -34) - Vector2.from_angle(_look.body.aim) * 26.0, _look.body.aim, 0.9)
+	else:
+		var side := -1.0 if cos(_look.body.aim) >= 0.0 else 1.0
+		WeaponArt.weapon(self, id, Vector2(side * 14.0, -38.0), -PI / 2.0 + side * 0.5, 0.8)

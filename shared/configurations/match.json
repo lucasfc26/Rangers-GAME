@@ -7,6 +7,11 @@
   "countdownTicks": 180,
   "resultsSeconds": 60,
   "reconnectionSeconds": 30,
+  "modes": {
+    "last_standing": { "crateInterval": 1 },
+    "team_battle": { "crateInterval": 1 },
+    "sudden_death": { "crateInterval": 1 }
+  },
   "teamColors": ["#3f7fe0", "#e0483f"],
   "combat": {
     "arrowKnockback": 300,
@@ -24,6 +29,8 @@
     { "key": "doubleJump", "group": "movement", "type": "bool", "default": true },
     { "key": "sprint", "group": "movement", "type": "bool", "default": false },
     { "key": "speedScale", "group": "movement", "type": "int", "min": 80, "max": 130, "step": 10, "default": 100 },
+    { "key": "specialWeapons", "group": "weapons", "type": "bool", "default": true },
+    { "key": "crateFrequency", "group": "weapons", "type": "enum", "options": ["low", "normal", "high"], "default": "normal" },
     { "key": "durationMinutes", "group": "match", "type": "int", "min": 1, "max": 10, "step": 1, "default": 5 },
     { "key": "timeUp", "group": "match", "type": "enum", "options": ["sudden_death", "most_lives"], "default": "sudden_death" },
     { "key": "allowSpectators", "group": "match", "type": "bool", "default": true }

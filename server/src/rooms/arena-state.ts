@@ -20,6 +20,9 @@ export const PlayerState = schema(
     eliminations: t.uint8(),
     chargeTicks: t.uint8(),
     taunting: t.boolean(),
+    /** Index of the carried weapon kind plus one, or 0. */
+    weapon: t.uint8(),
+    aimingThrow: t.boolean(),
     x: t.float64(),
     y: t.float64(),
     vx: t.float64(),
@@ -55,6 +58,37 @@ export const ArrowState = schema(
 );
 export type ArrowState = SchemaType<typeof ArrowState>;
 
+/** A special weapon lying around or in flight. Carried ones are in PlayerState.weapon. */
+export const WeaponState = schema(
+  {
+    /** Index into the configured weapon kinds. */
+    kind: t.uint8(),
+    /** WeaponPhase. */
+    phase: t.uint8(),
+    /** Slot, or -1. */
+    thrower: t.int8(),
+    x: t.float32(),
+    y: t.float32(),
+    vx: t.float32(),
+    vy: t.float32(),
+    /** The fuse is burning. */
+    lit: t.boolean(),
+  },
+  "WeaponState",
+);
+export type WeaponState = SchemaType<typeof WeaponState>;
+
+export const CrateState = schema(
+  {
+    /** CratePhase. */
+    phase: t.uint8(),
+    x: t.float32(),
+    y: t.float32(),
+  },
+  "CrateState",
+);
+export type CrateState = SchemaType<typeof CrateState>;
+
 export const ArenaState = schema(
   {
     protocolVersion: t.uint16(),
@@ -74,6 +108,8 @@ export const ArenaState = schema(
     overtime: t.boolean(),
     players: t.map(PlayerState),
     arrows: t.array(ArrowState),
+    weapons: t.map(WeaponState),
+    crates: t.map(CrateState),
   },
   "ArenaState",
 );

@@ -9,31 +9,26 @@ import {
 } from "@arrow-chaos/shared";
 import { createFighter, type Fighter, type MatchEntrant } from "../entities/fighter.ts";
 import { type ArenaEvent, ArenaEventType, ArenaSimulation } from "./arena-simulation.ts";
+import { CrateSystem } from "../systems/crate-system.ts";
+import { WeaponSystem } from "../systems/weapon-system.ts";
+import type { Hit, MatchContext } from "./match-context.ts";
 import { leadingSides, rankPlayers, sidesOf } from "./standings.ts";
 
 const TICKS = MOVEMENT.tickRate;
-
-export interface Hit {
-  victim: Fighter;
-  /** Slot of whoever caused it, or -1 for the environment. */
-  by: number;
-  what: string;
-  /** Horizontal direction the victim is pushed: -1, 0 or 1. */
-  direction: number;
-  knockback: number;
-}
 
 /** One match from the first tick to the results. Knows nothing about networking. */
 export class Match {
   readonly arena: ArenaSimulation;
   readonly fighters: readonly Fighter[];
   readonly settings: MatchSettings;
+  readonly weapons: WeaponSystem;
+  readonly crates: CrateSystem;
   #tick = 0;
   #overtime = false;
   #results: MatchResults | null = null;
   #events: MatchEvent[] = [];
 
-  constructor(map: MapDefinition, settings: MatchSettings, entrants: MatchEntrant[]) {
+  constructor(map: MapDefinition, settings: MatchSettings, entrants: MatchEntrant[], random: () => number = Math.random) {
     this.settings = settings;
     this.arena = new ArenaSimulation(map, MOVEMENT, ARROW, {
       doubleJump: settings.doubleJump,
@@ -46,6 +41,16 @@ export class Match {
       this.arena.giveStartingArrow(combatant);
       return createFighter(entrant, combatant, lives);
     });
+    const context: MatchContext = {
+      arena: this.arena,
+      fighters: this.fighters,
+      settings,
+      random,
+      hurt: (hit) => this.#hurt(hit),
+      emit: (...event) => this.#emit(...event),
+    };
+    this.weapons = new WeaponSystem(context);
+    this.crates = new CrateSystem(context, this.weapons);
   }
 
   get elapsedSeconds(): number {
@@ -80,6 +85,8 @@ export class Match {
       if (fighter.invulnerableTicks > 0) fighter.invulnerableTicks -= 1;
     }
     for (const event of this.arena.step()) this.#handleArenaEvent(event);
+    this.crates.step();
+    this.weapons.step();
     this.#handleFalls();
     this.#checkEnd();
     const events = this.#events;
@@ -157,6 +164,7 @@ export class Match {
   #eliminate(fighter: Fighter, by: number, what: string): void {
     const { body } = fighter.combatant;
     this.arena.dropArrowOf(fighter.combatant);
+    this.weapons.dropWeaponOf(fighter);
     body.alive = false;
     fighter.lives = 0;
     fighter.outAt = this.#tick;
