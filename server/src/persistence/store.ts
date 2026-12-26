@@ -46,6 +46,8 @@ export interface MatchRecord {
 export interface Store {
   /** Creates a guest account. The token is only ever returned here; the store keeps its hash. */
   createAccount(profile: PlayerProfile): Promise<{ account: Account; token: string }>;
+  /** Conta da plataforma. A mesma pessoa recebe um token novo e o nome atual. */
+  enterMasel(maselUserId: string, profile: PlayerProfile): Promise<{ account: Account; token: string }>;
   findByToken(token: string): Promise<Account | null>;
   updateProfile(accountId: string, profile: PlayerProfile): Promise<void>;
   setTitle(accountId: string, title: string): Promise<void>;

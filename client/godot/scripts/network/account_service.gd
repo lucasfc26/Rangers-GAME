@@ -36,6 +36,16 @@ func token() -> String:
 	var saved: String = _tokens().get_value(SECTION, key, "")
 	if not saved.is_empty():
 		return saved
+	var launch := OS.get_environment("MASEL_LAUNCH_TOKEN").strip_edges()
+	if not launch.is_empty():
+		var entered := await request(HTTPClient.METHOD_POST, "/masel", {"token": launch, "character": Settings.character})
+		if not entered.ok():
+			return ""
+		_remember(key, entered.body["token"])
+		var profile: Variant = entered.body.get("profile", {})
+		if profile is Dictionary and Settings.player_name.is_empty():
+			Settings.player_name = str(profile.get("name", ""))
+		return str(entered.body["token"])
 	var reply := await request(HTTPClient.METHOD_POST, "/accounts", Settings.profile())
 	if not reply.ok():
 		return ""

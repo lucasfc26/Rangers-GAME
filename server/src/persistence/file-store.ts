@@ -17,7 +17,7 @@ interface StoredMatch {
 
 interface Contents {
   /** Files from before titles existed have none. */
-  accounts: (Omit<Account, "title"> & { title?: string; tokenHash: string })[];
+  accounts: (Omit<Account, "title"> & { title?: string; tokenHash: string; maselUserId?: string })[];
   matches: StoredMatch[];
 }
 
@@ -35,6 +35,21 @@ export class FileStore implements Store {
     const token = createToken();
     const account = { id: randomUUID(), name: profile.name, character: profile.character, title: "" };
     this.#contents.accounts.push({ ...account, tokenHash: hashToken(token) });
+    this.#save();
+    return { account, token };
+  }
+
+  async enterMasel(maselUserId: string, profile: PlayerProfile) {
+    const token = createToken();
+    const found = this.#contents.accounts.find((account) => account.maselUserId === maselUserId);
+    if (found) {
+      found.tokenHash = hashToken(token);
+      found.name = profile.name;
+      this.#save();
+      return { account: { id: found.id, name: found.name, character: found.character, title: found.title ?? "" }, token };
+    }
+    const account = { id: randomUUID(), name: profile.name, character: profile.character, title: "" };
+    this.#contents.accounts.push({ ...account, tokenHash: hashToken(token), maselUserId });
     this.#save();
     return { account, token };
   }

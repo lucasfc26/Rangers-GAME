@@ -54,6 +54,8 @@ func _enter_tree() -> void:
 			_given_server = argument.trim_prefix("--server=")
 			_chosen_server = server_url
 			server_url = _given_server
+	if _given_server.is_empty() and not OS.get_environment("MASEL_LAUNCH_TOKEN").is_empty():
+		server_url = "wss://games.maselcorp.com.br/rangers"
 
 
 func _ready() -> void:

@@ -115,13 +115,14 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
   }
 
   /** An account is optional: an unknown token or a database problem never keeps anyone from playing. */
-  override async onAuth(_client: Client, options: unknown): Promise<Seat> {
+  override async onAuth(_client: Client, options: unknown): Promise<Seat | false> {
     const token = (options as { token?: unknown } | null)?.token;
-    if (typeof token !== "string" || !ArenaRoom.store) return { accountId: null, title: "" };
+    if (typeof token !== "string" || !ArenaRoom.store) return process.env.REQUIRE_ACCOUNT === "1" ? false : { accountId: null, title: "" };
     const account = await ArenaRoom.store.findByToken(token).catch((error: unknown) => {
       console.error("Could not look up an account:", error);
       return null;
     });
+    if (!account && process.env.REQUIRE_ACCOUNT === "1") return false;
     return { accountId: account?.id ?? null, title: account?.title ?? "" };
   }
 

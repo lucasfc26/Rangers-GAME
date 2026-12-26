@@ -23,7 +23,13 @@ class HttpError extends Error {
  * Accounts, statistics and ranking. Separate from the game rooms, which only share the store.
  * trustProxy believes X-Real-IP: only behind a proxy that always sets it.
  */
-export function createApi(store: Store, { trustProxy = false } = {}): Server {
+export interface MaselLogin {
+  apiUrl: string;
+  clientId: string;
+  clientSecret: string;
+}
+
+export function createApi(store: Store, { trustProxy = false, masel = null }: { trustProxy?: boolean; masel?: MaselLogin | null } = {}): Server {
   const created = new Map<string, number[]>();
 
   function limitCreation(request: IncomingMessage): void {
@@ -47,10 +53,22 @@ export function createApi(store: Store, { trustProxy = false } = {}): Server {
       case "GET /api/health":
         return [200, { ok: true }];
       case "POST /api/accounts": {
+        if (masel) throw new HttpError(403, "enter from MaselCorp Games");
         const profile = parseProfile(await readJson(request), { name: "Player", character: MATCH.characters[0]! });
         limitCreation(request);
         const { account: made, token } = await store.createAccount(profile);
         return [201, { token, profile: { name: made.name, character: made.character } }];
+      }
+      case "POST /api/masel": {
+        if (!masel) throw new HttpError(503, "platform login unavailable");
+        const body = await readJson(request) as { token?: unknown; character?: unknown };
+        const player = await validateLaunch(masel, body.token);
+        const profile = parseProfile(
+          { name: player.displayName || player.username, character: body.character },
+          { name: player.username, character: MATCH.characters[0]! },
+        );
+        const { account: made, token } = await store.enterMasel(player.userId, profile);
+        return [200, { token, profile: { name: made.name, character: made.character } }];
       }
       case "GET /api/me": {
         const { id, name, character, title } = await account(request);
@@ -97,6 +115,23 @@ export function createApi(store: Store, { trustProxy = false } = {}): Server {
   }
 
   return createServer((request, response) => void handle(request, response));
+}
+
+async function validateLaunch(masel: MaselLogin, token: unknown): Promise<{ userId: string; username: string; displayName: string }> {
+  if (typeof token !== "string" || token.length < 20 || token.length > 4000) throw new HttpError(401, "open the game from MaselCorp Games");
+  const response = await fetch(`${masel.apiUrl.replace(/\/$/, "")}/integration/auth/validate`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-masel-client-id": masel.clientId,
+      "x-masel-client-secret": masel.clientSecret,
+    },
+    body: JSON.stringify({ token }),
+  });
+  if (!response.ok) throw new HttpError(401, "open the game from MaselCorp Games");
+  const player = await response.json() as { userId?: string; username?: string; displayName?: string };
+  if (!player.userId || !player.username) throw new HttpError(401, "open the game from MaselCorp Games");
+  return { userId: player.userId, username: player.username, displayName: player.displayName ?? "" };
 }
 
 async function readJson(request: IncomingMessage): Promise<unknown> {

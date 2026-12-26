@@ -33,6 +33,26 @@ export class PostgresStore implements Store {
     return { account: { id: rows[0]!.id, name, character, title: "" }, token };
   }
 
+  async enterMasel(maselUserId: string, { name, character }: PlayerProfile) {
+    const token = createToken();
+    const found = await this.#pool.query<{ id: string; title: string }>(
+      `SELECT a.id, p.title FROM accounts a JOIN profiles p ON p.account_id = a.id WHERE a.masel_user_id = $1`,
+      [maselUserId],
+    );
+    if (found.rows[0]) {
+      const id = found.rows[0].id;
+      await this.#pool.query("UPDATE accounts SET token_hash = $2 WHERE id = $1", [id, hashToken(token)]);
+      await this.#pool.query("UPDATE profiles SET name = $2, updated_at = now() WHERE account_id = $1", [id, name]);
+      return { account: { id, name, character: (await this.findByToken(token))!.character, title: found.rows[0].title }, token };
+    }
+    const { rows } = await this.#pool.query<{ id: string }>(
+      `WITH account AS (INSERT INTO accounts (token_hash, masel_user_id) VALUES ($1, $2) RETURNING id)
+       INSERT INTO profiles (account_id, name, character) SELECT id, $3, $4 FROM account RETURNING account_id AS id`,
+      [hashToken(token), maselUserId, name, character],
+    );
+    return { account: { id: rows[0]!.id, name, character, title: "" }, token };
+  }
+
   async findByToken(token: string): Promise<Account | null> {
     const { rows } = await this.#pool.query<Account>(
       `SELECT a.id, p.name, p.character, p.title FROM accounts a JOIN profiles p ON p.account_id = a.id WHERE a.token_hash = $1`,
