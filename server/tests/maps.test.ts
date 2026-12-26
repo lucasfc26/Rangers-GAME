@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MOVEMENT } from "@arrow-chaos/shared";
+import { MOVEMENT, type SpawnPoint } from "@arrow-chaos/shared";
 import { MAPS } from "../src/maps/map-registry.ts";
 import { reachablePlatforms, validateMap } from "../src/maps/map-validation.ts";
 
@@ -16,12 +16,13 @@ for (const map of MAPS.values()) {
     });
   }
 
-  test(`${map.id} starts fairly: mirrored spawns, breakable ground and at least three levels`, () => {
-    const mirrored = map.spawns.map((s) => `${map.width - s.x},${s.y}`);
+  test(`${map.id} starts fairly: matching spawns on both sides, breakable ground and at least three levels`, () => {
+    // Illustrated arenas are not symmetric, so the other side only has to be about as far out and as high.
+    const matches = (a: SpawnPoint, b: SpawnPoint) => Math.abs(a.x + b.x - map.width) <= 120 && Math.abs(a.y - b.y) <= 60;
     for (const spawn of map.spawns) {
-      const alone = spawn.x === map.width / 2;
-      assert.ok(alone || mirrored.includes(`${spawn.x},${spawn.y}`), `${spawn.x},${spawn.y} has no counterpart`);
+      assert.ok(map.spawns.some((other) => matches(spawn, other)), `${spawn.x},${spawn.y} has no counterpart`);
     }
+    assert.equal(map.spawns.filter((s) => s.x < map.width / 2).length, map.spawns.filter((s) => s.x > map.width / 2).length);
     assert.ok(map.platforms.some((p) => p.material !== "stone"));
     assert.ok(new Set(map.platforms.map((p) => p.y)).size >= 3);
   });

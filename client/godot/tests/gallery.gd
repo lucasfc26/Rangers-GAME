@@ -9,11 +9,19 @@ func _ready() -> void:
 		if argument.begins_with("--out="):
 			_out = argument.trim_prefix("--out=")
 	DirAccess.make_dir_recursive_absolute(_out)
-	await _page("items", _show_items)
-	await _page("characters", _show_characters)
-	await _page("poses", _show_poses)
-	for id: String in ["castle_ruins", "wildwood", "volcanic_crater", "skyfall", "proving_grounds"]:
-		await _page("map_" + id, _show_map.bind(id))
+	var only := ""
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with("--map="):
+			only = argument.trim_prefix("--map=")
+	if only.is_empty():
+		await _page("items", _show_items)
+		await _page("characters", _show_characters)
+		await _page("poses", _show_poses)
+	for id: String in GameData.map_ids():
+		if only.is_empty() or only == id:
+			await _page("map_" + id, _show_map.bind(id, 0))
+			await _page("map_%s_worn" % id, _show_map.bind(id, 1))
+			await _page("map_%s_late" % id, _show_map.bind(id, 2))
 	get_tree().quit()
 
 
@@ -120,7 +128,8 @@ func _flat(color: Color) -> ColorRect:
 	return rect
 
 
-func _show_map(page: Node2D, id: String) -> void:
+## `wear` is 0 for an intact arena, 1 for a damaged one, 2 for one that has mostly collapsed.
+func _show_map(page: Node2D, id: String, wear: int) -> void:
 	var map := GameData.arena_map(id)
 	var backdrop := ArenaBackdrop.new()
 	backdrop.theme = map.theme
@@ -129,7 +138,13 @@ func _show_map(page: Node2D, id: String) -> void:
 	page.add_child(arena)
 	var looks := ""
 	for i: int in map.cells.size():
-		looks += "1" if i % 9 == 4 else ("2" if i % 13 == 7 else "0")
+		match wear:
+			0:
+				looks += "0"
+			1:
+				looks += "1" if i % 9 == 4 else ("2" if i % 13 == 7 else ("4" if i % 7 == 3 else ("3" if i % 11 == 2 else "0")))
+			_:
+				looks += "0" if i % 5 == 0 else "4"
 	arena.show_map(map, looks)
 	var ids: Array = GameData.match_config()["characters"]
 	for i: int in 8:

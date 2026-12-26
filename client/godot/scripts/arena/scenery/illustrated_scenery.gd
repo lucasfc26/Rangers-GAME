@@ -1,0 +1,33 @@
+class_name IllustratedScenery
+extends Scenery
+## The picture behind an illustrated arena, with something small that moves in each biome.
+
+## Drawn by itself, such as on the loading screen, the whole illustration is shown.
+var whole := false
+var _theme: ArenaTheme
+## Held here because canvases do not keep the textures they draw.
+var _picture: Texture2D
+
+
+func _init(theme: ArenaTheme) -> void:
+	_theme = theme
+
+
+func draw_still(c: CanvasItem) -> void:
+	_picture = _theme.picture("scene" if whole else "back")
+	c.draw_texture_rect(_picture, Rect2(Vector2.ZERO, SIZE), false)
+
+
+func draw_moving(c: CanvasItem, clock: float) -> void:
+	match _theme.id:
+		"sky":
+			_petals(c, clock)
+
+
+func _petals(c: CanvasItem, clock: float) -> void:
+	for i: int in 14:
+		var fall := fposmod(clock * (14.0 + 9.0 * hash_at(i)) + hash_at(i, 1) * 940.0, 940.0) - 20.0
+		var at := Vector2(drift(clock, 26.0, hash_at(i, 2) * 1900.0) + 18.0 * sin(clock * 0.9 + i), fall)
+		c.draw_set_transform(at, clock * (0.6 + hash_at(i, 3)) + i, Vector2(1.0, 0.55 + 0.35 * sin(clock * 1.7 + i)))
+		c.draw_circle(Vector2.ZERO, 4.5, Color(1.0, 0.72, 0.82, 0.85))
+	c.draw_set_transform(Vector2.ZERO)

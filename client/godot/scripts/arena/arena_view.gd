@@ -15,12 +15,15 @@ var _looks := ""
 var _index: Dictionary[Vector3i, int] = {}
 var _still := StillLayer.new(_draw_firm)
 var _shaking := Node2D.new()
+## Only for illustrated arenas; then the canvases above add just cracks and the fall line.
+var _picture := ArenaPicture.new()
 var _box := StyleBoxFlat.new()
 var _clock := 0.0
 
 
 func _ready() -> void:
 	_box.anti_aliasing_size = 0.7
+	add_child(_picture)
 	add_child(_still)
 	add_child(_shaking)
 	_shaking.draw.connect(_draw_shaking)
@@ -29,6 +32,10 @@ func _ready() -> void:
 func show_map(map: ArenaMap, looks: String = "") -> void:
 	_map = map
 	_theme = ArenaTheme.named(map.theme)
+	_picture.visible = _theme.illustrated
+	if _theme.illustrated:
+		_picture.show_map(map, _theme)
+	_looks = ""
 	_original = map.original
 	_cells = map.cells
 	_index.clear()
@@ -41,6 +48,8 @@ func show_damage(looks: String) -> void:
 	if looks == _looks and not looks.is_empty():
 		return
 	_looks = looks
+	if _theme.illustrated:
+		_picture.show_damage(looks)
 	_still.repaint()
 	_shaking.queue_redraw()
 
@@ -51,7 +60,7 @@ func theme_colors() -> ArenaTheme:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	if _looks.contains("3"):
+	if _looks.contains("3") and not _theme.illustrated:
 		_shaking.queue_redraw()
 
 
@@ -71,6 +80,12 @@ func _neighbour(cell: TerrainLayout.Cell, dx: int, dy: int) -> int:
 func _draw_firm(canvas: Node2D) -> void:
 	if _map == null:
 		return
+	if _theme.illustrated:
+		for i: int in _cells.size():
+			if _look(i) < TerrainLayout.Look.GONE:
+				_draw_cracks(canvas, _cells[i], _look(i))
+		_draw_boundary(canvas)
+		return
 	for i: int in _cells.size():
 		if _is_firm(i):
 			_draw_support(canvas, _cells[i])
@@ -87,6 +102,8 @@ func _draw_firm(canvas: Node2D) -> void:
 
 
 func _draw_shaking() -> void:
+	if _theme == null or _theme.illustrated:
+		return
 	for i: int in _cells.size():
 		if _look(i) != TerrainLayout.Look.CRUMBLING:
 			continue

@@ -21,6 +21,14 @@ static func arena_map(map_id: String) -> ArenaMap:
 	return ArenaMap.from_dictionary(read_json("res://data/maps/%s.json" % map_id))
 
 
+## Every arena that can be chosen, in menu order.
+static func map_ids() -> Array:
+	for setting: Dictionary in match_config()["settings"]:
+		if setting["key"] == "map":
+			return setting["options"]
+	return []
+
+
 static func read_json(path: String) -> Dictionary:
 	if not _cache.has(path):
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))

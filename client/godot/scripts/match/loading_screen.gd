@@ -35,6 +35,7 @@ func _ready() -> void:
 	_loader = MatchLoader.new(fighters.map(func(p: ArenaState.PlayerState) -> String: return p.character))
 	var map: String = Net.settings()["map"]
 	var backdrop := ArenaBackdrop.new()
+	backdrop.alone = true
 	backdrop.theme = GameData.arena_map(map).theme
 	add_child(backdrop)
 	_build_heroes(fighters)

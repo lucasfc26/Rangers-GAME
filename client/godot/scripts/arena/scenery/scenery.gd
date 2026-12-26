@@ -7,14 +7,18 @@ const SIZE := Vector2(1600, 900)
 static var _light: GradientTexture2D
 
 
-static func named(theme: String) -> Scenery:
+## `whole` shows an illustrated arena complete, for screens without the arena itself.
+static func named(theme: String, whole: bool = false) -> Scenery:
+	var look := ArenaTheme.named(theme)
+	if look.illustrated:
+		var illustration := IllustratedScenery.new(look)
+		illustration.whole = whole
+		return illustration
 	match theme:
 		"forest":
 			return ForestScenery.new()
 		"volcano":
 			return VolcanoScenery.new()
-		"sky":
-			return SkyScenery.new()
 	return CastleScenery.new()
 
 

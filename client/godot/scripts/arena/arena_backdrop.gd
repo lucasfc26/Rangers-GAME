@@ -4,6 +4,8 @@ extends Node2D
 
 ## Biome, see ArenaTheme.
 var theme := "castle"
+## Set on screens that show the scenery without an ArenaView.
+var alone := false
 
 var _scenery: Scenery
 var _still := StillLayer.new(func(canvas: Node2D) -> void: _scenery.draw_still(canvas))
@@ -20,7 +22,7 @@ func _ready() -> void:
 
 func show_theme(id: String) -> void:
 	theme = id
-	_scenery = Scenery.named(id)
+	_scenery = Scenery.named(id, alone)
 	_still.repaint()
 
 
