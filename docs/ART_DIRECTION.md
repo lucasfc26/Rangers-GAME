@@ -11,7 +11,9 @@ High-quality cartoon fantasy. **Never pixel art or retro styling.**
 
 ## How the art is made
 
-The eight characters are illustrations: the project owner supplied `tools/characters/reference.png`, and `node tools/make-characters.mjs` cuts it into parts (head, body, legs, cape or hair, hand, bow), repairs what arms and bows covered, and writes `client/godot/assets/characters`. The menus show each illustration whole; matches animate the parts. The interface comes from seven mockups by the project owner (`tools/interface/reference`): `node tools/make-interface.mjs` cuts out logo, frames, ribbons, buttons, medals and the start screen, and cleans off their texts. Special weapons are SVG illustrations. Maps and effects are vector art drawn in code.
+The eight characters are illustrations: the project owner supplied `tools/characters/reference.png`, and `node tools/make-characters.mjs` cuts it into parts (head, body, legs, cape or hair, hand, bow), repairs what arms and bows covered, and writes `client/godot/assets/characters`. The menus show each illustration whole; matches animate the parts. The interface comes from seven mockups by the project owner (`tools/interface/reference`): `node tools/make-interface.mjs` cuts out logo, frames, ribbons, buttons, medals and the start screen, and cleans off their texts. Special weapons are SVG illustrations. Effects, Castle Ruins and Proving Grounds are vector art drawn in code.
+
+Five maps are illustrations by the project owner (`tools/maps/reference`), used whole: platforms follow what is drawn. `node tools/make-maps.mjs [map]` writes three pictures per map into `client/godot/assets/environments`: the scene, the background with every breakable part painted out, and which piece of ground each pixel belongs to. A shader shows the background where pieces are gone. To move a platform, edit `shared/configurations/maps/<map>.json` and its outline in `tools/maps/scenes.mjs`, then run the tool with `--check=<folder>` to see both over the picture. The painted-out background is computed, so it is softer than the rest: it shows most when an arena has almost collapsed.
 
 The mockups also show coins, gems, levels, leagues, skins and character attributes. The game has none of these, so they are left out.
 
@@ -26,6 +28,8 @@ To adjust a part, run the tool with `--grid=<folder>` for views with coordinates
 | Arrow | `scripts/effects/cartoon_draw.gd` |
 | Special weapons, crates | `assets/weapons/*.svg`, `scripts/weapons/weapon_art.gd` |
 | Platforms, cracks, debris | `scripts/arena/arena_view.gd`, `scripts/effects/puff_layer.gd` |
+| Illustrated maps: cutting | `tools/maps/`, `tools/make-maps.mjs` |
+| Illustrated maps: drawing | `scripts/arena/arena_picture.gd`, `arena_picture.gdshader` |
 | Biome colours and backgrounds | `scripts/arena/arena_theme.gd`, `scripts/arena/scenery/` |
 | Interface: cutting | `tools/interface/`, `tools/make-interface.mjs` |
 | Interface: stretching pieces, colours, fonts | `scripts/ui/art_box.gd`, `scripts/ui/ui_kit.gd` |

@@ -69,7 +69,7 @@ const setups: [string, Partial<MatchSettings>, number][] = [
     [`${map}, 8 players`, { map }, 8],
     [`${map}, 4 players`, { map }, 4],
   ]),
-  ["castle_ruins, 2 players", {}, 2],
+  ["skyfall, 2 players", {}, 2],
   ["chaos, 8 players", { mode: "chaos" }, 8],
   ["survival, 4 players", { mode: "survival" }, 4],
   ["team battle, 8 players", { mode: "team_battle" }, 8],

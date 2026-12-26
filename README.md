@@ -4,7 +4,7 @@ Project name: ARROW CHAOS.
 
 A 2D cartoon-fantasy arena fighter for 2–8 friends. Everyone has exactly one arrow; the last one standing wins.
 
-Private rooms by code, five modes, four maps that fall apart, seven special weapons, eight characters, 18 achievements, English and Brazilian Portuguese. What has and has not been verified is in [docs/ROADMAP.md](docs/ROADMAP.md).
+Private rooms by code, five modes, six maps that fall apart, seven special weapons, eight characters, 18 achievements, English and Brazilian Portuguese. What has and has not been verified is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Play from this repository
 

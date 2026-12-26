@@ -112,7 +112,18 @@ All modes share the same rules.
 
 ## Maps
 
-Castle Ruins (default), Wildwood, Volcanic Crater and Skyfall. Proving Grounds is the practice arena and can also be chosen online. Every map needs eight spawns, at least three levels, several routes and visible fall boundaries. `validateMap` and `reachablePlatforms` check this automatically, including that every platform can be reached without double jump.
+| Map | Id | Character |
+|---|---|---|
+| Sky Islands (default) | `skyfall` | Separate islands, cloud lifts, long drops |
+| Enchanted Forest | `wildwood` | Tree houses, rope bridges, giant mushrooms, two streams to fall into |
+| Volcanic Shipwreck Bay | `volcanic_crater` | Fort, wrecked ship and lava rocks with open sea between them |
+| Neon City | `neon_city` | Rooftops joined by glass bridges: no gaps until the glass breaks |
+| Clockwork Town | `clockwork_town` | Clock tower, gears and crane over thin ice: no gaps until the ice breaks |
+| Castle Ruins | `castle_ruins` | Symmetric castle, the only one still drawn in code |
+
+Glass, thin ice, mushroom caps and signs are fragile: they break after under a second of standing on them. Keep about 150 px between the ground, or a gap, and the underside of a solid platform. Anything lower stops jumps and makes gaps uncrossable, so make it one-way instead.
+
+Proving Grounds is the practice arena and can also be chosen online. Every map needs eight spawns, at least three levels, several routes and visible fall boundaries. `validateMap` and `reachablePlatforms` check this automatically, including that every platform can be reached without double jump, by jumping or by dropping through one-way platforms.
 
 ## Characters
 

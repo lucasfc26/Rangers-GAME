@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.0 – 2026-12-26
+
+- Wildwood, Volcanic Crater and Skyfall are now the project owner's illustrations, with new layouts that follow them. On screen they are Enchanted Forest, Volcanic Shipwreck Bay and Sky Islands.
+- Two new maps, also from the illustrations: Neon City and Clockwork Town.
+- Pieces break out of the picture itself, and the scenery behind them appears.
+- New rooms start on Sky Islands instead of Castle Ruins.
+- The loading screen shows the illustration of the chosen map.
+- Map checks also follow routes that drop through one-way platforms.
+- Test bots cross gaps in one jump instead of turning back halfway.
+- Protocol 8: everyone has to update together.
+
 ## 1.2.0 – 2026-12-24
 
 - The game is called **RANGERS – Battle Arena** on screen. Project, package and executable names stay ARROW CHAOS / `ArrowChaos.exe`, so saved settings and accounts keep working.

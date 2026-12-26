@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Button, MATCH, type MatchResults, type MatchSettings, MOVEMENT } from "@arrow-chaos/shared";
+import { Button, defaultSettings, MATCH, MOVEMENT, type MatchResults, type MatchSettings } from "@arrow-chaos/shared";
 import { me, type Session, startMatch, until, useServer } from "./room-harness.ts";
 
 const { client, create, join } = useServer(26567);
@@ -53,7 +53,7 @@ test("only the host changes settings, and only to valid values", async () => {
   guest.send("settings", { sprint: true });
   host.send("settings", { speedScale: 120, maxPlayers: 99, map: "nowhere", admin: true });
   await until("the host's change", () => settingsOf(guest).speedScale === 120);
-  assert.deepEqual(settingsOf(guest), { ...settingsOf(host), sprint: false, maxPlayers: 8, map: "castle_ruins" });
+  assert.deepEqual(settingsOf(guest), { ...settingsOf(host), sprint: false, maxPlayers: 8, map: defaultSettings().map });
   assert.ok(!("admin" in settingsOf(host)));
   host.send("settings", { maxPlayers: 2 });
   await until("the lower limit", () => settingsOf(guest).maxPlayers === 2);
@@ -82,7 +82,7 @@ test("a match needs two players, everyone ready and the host's start", async () 
 });
 
 test("a full round: countdown, authoritative movement, a fall, results, rematch and lobby", async () => {
-  const host = await create();
+  const host = await create({ map: "castle_ruins" });
   const guest = await join(host.roomId);
   const releaseEarly = hold(guest, Button.right);
   guest.send("ready", true);
@@ -95,7 +95,7 @@ test("a full round: countdown, authoritative movement, a fall, results, rematch 
   assert.ok(Math.abs(seen().x - spawnX) < 10, "nobody moves during the countdown");
   releaseEarly();
 
-  // The guest starts on the far right and walks off the edge.
+  // In Castle Ruins the guest starts on the far right and walks off the edge.
   const release = hold(guest, Button.right);
   await until("the results", () => host.state.phase === "results", 8000);
   release();
@@ -193,7 +193,7 @@ test("a shot is synchronized: the arrow leaves the hand, hits, and everyone sees
 });
 
 test("the countdown waits until everyone has loaded, but not for someone who never does", async () => {
-  const host = await create();
+  const host = await create({ map: "castle_ruins" });
   const guest = await join(host.roomId);
   for (const [guestLoads, ticks] of [[true, 0], [false, 40]] as const) {
     guest.send("ready", true);

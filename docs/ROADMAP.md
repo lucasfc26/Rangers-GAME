@@ -23,6 +23,6 @@ All eight milestones of the brief are implemented.
 
 ## Ideas for later
 
-- Illustrated maps, to match characters and interface. The project owner supplied five illustrations.
+- An illustration for Castle Ruins, the last map drawn in code.
 - Accounts that move between computers.
 - Lag compensation, if real matches show it is needed.
