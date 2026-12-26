@@ -29,6 +29,8 @@ export class Bot {
   readonly #aimError: number;
   #strafe = 1;
   #throwTicks = 0;
+  /** Direction of the current jump, kept until landing so that gaps are crossed in one go. */
+  #leap = 0;
 
   /** aimError is the largest miss in radians. */
   constructor(random: () => number, aimError = 0.6) {
@@ -56,15 +58,21 @@ export class Bot {
     const groundUnder = (x: number): boolean => view.ground.some((g) => x > g.x - 6 && x < g.x + g.w + 6 && g.y >= me.y - 8);
     const landing = (dir: number): boolean => [60, 110, 170, 230].some((d) => groundUnder(me.x + dir * d));
     if (me.grounded) {
+      this.#leap = 0;
       if (direction !== 0 && !groundUnder(me.x + direction * 34)) {
-        if (landing(direction)) buttons |= Button.jump;
-        else direction = -direction;
+        if (landing(direction)) {
+          buttons |= Button.jump;
+          this.#leap = direction;
+        } else direction = -direction;
       }
       if (goal && goal.y < me.y - 50 && Math.abs(goal.x - me.x) < 180 && this.#tick % 12 === 0) buttons |= Button.jump;
       if (goal && goal.y > me.y + 50 && Math.abs(goal.x - me.x) < 60 && this.#tick % 20 === 0) buttons |= Button.crouch | Button.jump;
       if (this.#random() < 0.012) buttons |= Button.jump;
     } else {
-      if (!groundUnder(me.x)) {
+      if (this.#leap !== 0 && landing(this.#leap)) {
+        direction = this.#leap;
+        if (me.vy > 260 && !groundUnder(me.x) && this.#tick % 2 === 0) buttons |= Button.jump;
+      } else if (!groundUnder(me.x)) {
         const safe = nearest(me, view.ground.map((g) => ({ x: g.x + g.w / 2, y: g.y })));
         if (safe) direction = Math.sign(safe.x - me.x);
         if (me.vy > 60 && this.#tick % 2 === 0) buttons |= Button.jump;

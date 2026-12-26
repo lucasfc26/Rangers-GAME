@@ -33,7 +33,7 @@
     { "id": "steps_low", "x": 1388, "y": 646, "w": 88, "h": 24, "kind": "oneway", "material": "stone" },
     { "id": "terrace", "x": 1242, "y": 572, "w": 358, "h": 24, "kind": "oneway", "material": "stone" },
     { "id": "steps_high", "x": 1338, "y": 512, "w": 84, "h": 24, "kind": "oneway", "material": "stone" },
-    { "id": "ridge", "x": 1178, "y": 462, "w": 212, "h": 48, "kind": "solid", "material": "stone" },
+    { "id": "ridge", "x": 1178, "y": 462, "w": 212, "h": 24, "kind": "oneway", "material": "stone" },
     { "id": "pier", "x": 1026, "y": 462, "w": 152, "h": 24, "kind": "oneway", "material": "wood" },
     { "id": "chest", "x": 1326, "y": 428, "w": 48, "h": 24, "kind": "oneway", "material": "wood" },
     { "id": "skull_ledge", "x": 1350, "y": 340, "w": 250, "h": 48, "kind": "solid", "material": "stone" }
