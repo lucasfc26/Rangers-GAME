@@ -14,9 +14,6 @@ static func named(theme: String, whole: bool = false) -> Scenery:
 		var illustration := IllustratedScenery.new(look)
 		illustration.whole = whole
 		return illustration
-	match theme:
-		"volcano":
-			return VolcanoScenery.new()
 	return CastleScenery.new()
 
 

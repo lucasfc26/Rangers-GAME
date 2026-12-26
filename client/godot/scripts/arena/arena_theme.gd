@@ -25,7 +25,7 @@ static func named(theme_id: String) -> ArenaTheme:
 		"forest":
 			return _illustrated(theme_id, "5f7f3c", "8a5f38", "9a62c8", "0b2a30")
 		"volcano":
-			return _make(theme_id, ["6a5a6c", "4d3f52"], Cap.EMBER, "ff8b3d", ["8a5846", "633a30"], ["a8a0a8", "7c7480"], ["3a2347", "a33b43", "ff9b54"], "e2431e")
+			return _illustrated(theme_id, "6d5f62", "9c6b3a", "a87444", "123a56")
 		"sky":
 			return _illustrated(theme_id, "a5825f", "b98a52", "eef6ff", "bfe6ff")
 	return _make("castle", ["a9a3b8", "857e9c"], Cap.TURF, "7fcf5b", ["c68a4e", "9c6434"], ["d8c79a", "ab9668"], ["4a7bd0", "a59ec4", "f3c9a0"], "4a2060")
