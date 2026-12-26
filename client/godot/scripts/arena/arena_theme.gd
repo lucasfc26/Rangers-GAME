@@ -23,7 +23,7 @@ var illustrated := false
 static func named(theme_id: String) -> ArenaTheme:
 	match theme_id:
 		"forest":
-			return _make(theme_id, ["8a6a50", "6d4f3d"], Cap.MOSS, "6fbf4a", ["96643a", "6f4526"], ["d9b26a", "b0884a"], ["5fb4c9", "a7dcb0", "e9f2c0"], "173a35")
+			return _illustrated(theme_id, "5f7f3c", "8a5f38", "9a62c8", "0b2a30")
 		"volcano":
 			return _make(theme_id, ["6a5a6c", "4d3f52"], Cap.EMBER, "ff8b3d", ["8a5846", "633a30"], ["a8a0a8", "7c7480"], ["3a2347", "a33b43", "ff9b54"], "e2431e")
 		"sky":

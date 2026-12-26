@@ -70,18 +70,18 @@ function stamp(target, source, { shape, dx, dy, flip = false }) {
 }
 
 /** Lays a soft-edged oval copy of the background over the painted parts, such as a cloud over plain sky. */
-function patch(target, source, { from: [x, y, w, h], dx, dy, flip = false }, marked) {
+function patch(target, source, { from: [x, y, fromW, fromH], dx, dy, flip = false, size: [w, h] = [fromW, fromH] }, marked) {
   const scale = source.width / WIDTH;
   for (let py = 0; py < h * scale; py++) {
     for (let px = 0; px < w * scale; px++) {
       const reach = Math.hypot((px / (w * scale)) * 2 - 1, (py / (h * scale)) * 2 - 1);
       const alpha = Math.min(Math.max((1 - reach) / 0.35, 0), 1);
       const [tx, ty] = [Math.round((x + dx) * scale + px), Math.round((y + dy) * scale + py)];
-      const sx = Math.round(x * scale + (flip ? w * scale - 1 - px : px));
+      const across = px / (w * scale);
       const to = ty * target.width + tx;
       if (alpha === 0 || tx < 0 || ty < 0 || tx >= target.width || ty >= target.height || !marked[to]) continue;
-      const i = (Math.round(y * scale + py) * source.width + sx) * 4;
-      for (let c = 0; c < 3; c++) target.data[to * 4 + c] += (source.data[i + c] - target.data[to * 4 + c]) * alpha;
+      const color = source.sample((x + (flip ? 1 - across : across) * fromW) * scale, (y + (py / (h * scale)) * fromH) * scale);
+      for (let c = 0; c < 3; c++) target.data[to * 4 + c] += (color[c] - target.data[to * 4 + c]) * alpha;
     }
   }
 }
@@ -178,7 +178,7 @@ function describe(pieces, cells, props) {
 
 function build(id) {
   const map = JSON.parse(readFileSync(join(root, `shared/configurations/maps/${id}.json`), "utf8"));
-  const { clear = [], avoid = [], stamps = [], behind = [], tolerance = 12, isBackground = () => true, firm = [], shapes, props = [] } = scenes[id];
+  const { clear = [], avoid = [], stamps = [], behind = [], even = 0, tolerance = 12, isBackground = () => true, firm = [], shapes, props = [] } = scenes[id];
   const original = readPng(join(work, `${id}.png`));
   const cells = layoutCells(map.platforms, cellSize);
   if (cells.length > 255) throw new Error(`${id}: ${cells.length} pieces do not fit in one byte`);
@@ -220,7 +220,7 @@ function build(id) {
   }
   for (const area of clear) fill(shapeOf(area), original.width, (_x, _y, i) => (marked[i] = 1));
   for (const area of avoid) fill(shapeOf(area), original.width, (_x, _y, i) => (barred[i] = 1));
-  inpaint(back, marked, barred);
+  inpaint(back, marked, barred, even);
   const plain = new Image(back.width, back.height, Uint8ClampedArray.from(back.data));
   for (const entry of behind) patch(back, plain, entry, marked);
   for (const area of clear) fill(shapeOf(area), original.width, (_x, _y, i) => scene.data.set(back.data.subarray(i * 4, i * 4 + 4), i * 4));

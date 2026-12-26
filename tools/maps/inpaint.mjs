@@ -156,8 +156,52 @@ function patchFill(level, seedMap, random, rounds) {
   return { match, width, height };
 }
 
-/** `marked` pixels are replaced, `barred` ones stay but are never copied. Changes `image`. */
-export function inpaint(image, marked, barred) {
+/** What the light would be if it changed evenly across the marked areas, in blocks of 8 pixels. */
+function evenLight(rgb, marked, width, height) {
+  const [w, h] = [Math.ceil(width / 8), Math.ceil(height / 8)];
+  const known = new Float32Array(w * h * 3);
+  const painted = new Float32Array(w * h * 3);
+  const counts = new Float32Array(w * h);
+  const all = new Float32Array(w * h);
+  for (let i = 0; i < marked.length; i++) {
+    const x = i % width;
+    const j = (((i - x) / width) >> 3) * w + (x >> 3);
+    all[j]++;
+    if (!marked[i]) counts[j]++;
+    for (let c = 0; c < 3; c++) {
+      painted[j * 3 + c] += rgb[i * 3 + c];
+      if (!marked[i]) known[j * 3 + c] += rgb[i * 3 + c];
+    }
+  }
+  const unknown = new Uint8Array(w * h);
+  const mean = [0, 0, 0];
+  let blocks = 0;
+  for (let j = 0; j < w * h; j++) {
+    if (counts[j] < all[j] * 0.6) unknown[j] = 1;
+    else blocks++;
+    for (let c = 0; c < 3; c++) {
+      painted[j * 3 + c] /= all[j];
+      if (!unknown[j]) mean[c] += known[j * 3 + c] /= counts[j];
+    }
+  }
+  for (let j = 0; j < w * h; j++) if (unknown[j]) for (let c = 0; c < 3; c++) known[j * 3 + c] = mean[c] / blocks;
+  diffuse(known, unknown, w, h, 3, 300);
+  const change = new Float32Array(w * h * 3);
+  for (let j = 0; j < change.length; j++) change[j] = unknown[Math.floor(j / 3)] ? known[j] - painted[j] : 0;
+  return (x, y, c) => {
+    const [bx, by] = [Math.min(Math.max(x / 8 - 0.5, 0), w - 1.001), Math.min(Math.max(y / 8 - 0.5, 0), h - 1.001)];
+    const [left, top] = [Math.floor(bx), Math.floor(by)];
+    const [fx, fy] = [bx - left, by - top];
+    const at = (px, py) => change[(py * w + px) * 3 + c];
+    return (at(left, top) * (1 - fx) + at(left + 1, top) * fx) * (1 - fy) + (at(left, top + 1) * (1 - fx) + at(left + 1, top + 1) * fx) * fy;
+  };
+}
+
+/**
+ * `marked` pixels are replaced, `barred` ones stay but are never copied. `even` from 0 to 1 pulls the
+ * light of what was painted towards that of its surroundings. Changes `image`.
+ */
+export function inpaint(image, marked, barred, even = 0) {
   let state = 7;
   const random = () => ((state = (state * 48271) % 2147483647) / 2147483647);
   const { width, height, data } = image;
@@ -194,6 +238,11 @@ export function inpaint(image, marked, barred) {
       const [fx, fy] = [sx - left, sy - top];
       for (let c = 0; c < 3; c++) filled[(y * width + x) * 3 + c] = (at(left, top, c) * (1 - fx) + at(left + 1, top, c) * fx) * (1 - fy) + (at(left, top + 1, c) * (1 - fx) + at(left + 1, top + 1, c) * fx) * fy;
     }
+  }
+  if (even > 0) {
+    for (let i = 0; i < marked.length; i++) if (!marked[i]) for (let c = 0; c < 3; c++) filled[i * 3 + c] = data[i * 4 + c];
+    const light = evenLight(filled, marked, width, height);
+    for (let i = 0; i < marked.length; i++) if (marked[i]) for (let c = 0; c < 3; c++) filled[i * 3 + c] += even * light(i % width, Math.floor(i / width), c);
   }
   const bend = new Float32Array(width * height * 3);
   for (let i = 0; i < marked.length; i++) if (!marked[i]) for (let c = 0; c < 3; c++) bend[i * 3 + c] = Math.min(Math.max(data[i * 4 + c] - filled[i * 3 + c], -60), 60);

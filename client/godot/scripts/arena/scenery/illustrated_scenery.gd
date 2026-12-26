@@ -22,6 +22,8 @@ func draw_moving(c: CanvasItem, clock: float) -> void:
 	match _theme.id:
 		"sky":
 			_petals(c, clock)
+		"forest":
+			_fireflies(c, clock)
 
 
 func _petals(c: CanvasItem, clock: float) -> void:
@@ -31,3 +33,12 @@ func _petals(c: CanvasItem, clock: float) -> void:
 		c.draw_set_transform(at, clock * (0.6 + hash_at(i, 3)) + i, Vector2(1.0, 0.55 + 0.35 * sin(clock * 1.7 + i)))
 		c.draw_circle(Vector2.ZERO, 4.5, Color(1.0, 0.72, 0.82, 0.85))
 	c.draw_set_transform(Vector2.ZERO)
+
+
+func _fireflies(c: CanvasItem, clock: float) -> void:
+	for i: int in 26:
+		var home := Vector2(hash_at(i) * SIZE.x, 120.0 + 700.0 * hash_at(i, 1))
+		var at := home + Vector2(sin(clock * 0.35 + i * 1.9) * 46.0, cos(clock * 0.47 + i * 2.7) * 30.0)
+		var shine := 0.35 + 0.65 * absf(sin(clock * (0.6 + hash_at(i, 2)) + i))
+		glow(c, at, 13.0, Color(0.85, 1.0, 0.45, 0.5 * shine))
+		c.draw_circle(at, 2.0, Color(1.0, 1.0, 0.8, shine))
