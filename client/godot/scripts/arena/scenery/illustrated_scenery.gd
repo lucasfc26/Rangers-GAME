@@ -26,6 +26,10 @@ func draw_moving(c: CanvasItem, clock: float) -> void:
 			_fireflies(c, clock)
 		"volcano":
 			_embers(c, clock)
+		"neon":
+			_traffic(c, clock)
+		"clockwork":
+			_snow(c, clock)
 
 
 func _petals(c: CanvasItem, clock: float) -> void:
@@ -57,3 +61,26 @@ func _embers(c: CanvasItem, clock: float) -> void:
 		var at := Vector2(drift(clock, 34.0, i * 610.0), 150.0 + 45.0 * i + 12.0 * sin(clock * 0.8 + i))
 		var flap := 7.0 * sin(clock * 5.0 + i * 1.4)
 		c.draw_polyline(PackedVector2Array([at + Vector2(-13, -flap), at + Vector2(-5, -2), at, at + Vector2(5, -2), at + Vector2(13, -flap)]), Color("fff4e6"), 3.5)
+
+
+## Flying cars as streaks of light between the towers, and blinking antennas.
+func _traffic(c: CanvasItem, clock: float) -> void:
+	for i: int in 9:
+		var forward := i % 2 == 0
+		var x := drift(clock, 55.0 + 60.0 * hash_at(i), hash_at(i, 1) * 1900.0)
+		var at := Vector2(x if forward else SIZE.x - x, 60.0 + 260.0 * hash_at(i, 2))
+		var tail := Vector2(-46.0 if forward else 46.0, 0.0)
+		var tint := Color("ff7ad9") if i % 3 == 0 else Color("7fe9ff")
+		c.draw_line(at + tail, at, Color(tint, 0.3), 2.5)
+		c.draw_line(at + tail * 0.4, at, Color(tint, 0.7), 3.0)
+		glow(c, at, 9.0, Color(tint, 0.6))
+	for at: Vector2 in [Vector2(125, 44), Vector2(533, 58), Vector2(1099, 61), Vector2(1469, 60)]:
+		glow(c, at, 16.0, Color(1.0, 0.35, 0.45, 0.7 * maxf(0.0, sin(clock * 2.4 + at.x))))
+
+
+func _snow(c: CanvasItem, clock: float) -> void:
+	for i: int in 60:
+		var near := 0.5 + 0.5 * hash_at(i)
+		var fall := fposmod(clock * 48.0 * near + hash_at(i, 1) * 920.0, 920.0) - 10.0
+		var at := Vector2(drift(clock, -14.0 * near, hash_at(i, 2) * 1900.0) + 14.0 * sin(clock * 0.8 + i), fall)
+		c.draw_circle(at, 3.4 * near, Color(1.0, 1.0, 1.0, 0.75 * near))

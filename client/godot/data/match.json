@@ -26,7 +26,7 @@
   "settings": [
     { "key": "maxPlayers", "group": "general", "type": "int", "min": 2, "max": 8, "step": 1, "default": 8 },
     { "key": "mode", "group": "general", "type": "enum", "options": ["last_standing", "team_battle", "sudden_death", "chaos", "survival"], "default": "last_standing" },
-    { "key": "map", "group": "general", "type": "enum", "options": ["castle_ruins", "wildwood", "volcanic_crater", "skyfall", "proving_grounds"], "default": "castle_ruins" },
+    { "key": "map", "group": "general", "type": "enum", "options": ["castle_ruins", "wildwood", "volcanic_crater", "skyfall", "neon_city", "clockwork_town", "proving_grounds"], "default": "castle_ruins" },
     { "key": "lives", "group": "combat", "type": "int", "min": 1, "max": 20, "step": 1, "default": 5 },
     { "key": "invulnerabilityMs", "group": "combat", "type": "int", "min": 0, "max": 2000, "step": 100, "default": 600 },
     { "key": "friendlyFire", "group": "combat", "type": "bool", "default": false },

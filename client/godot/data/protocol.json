@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "rooms": { "arena": "arena" },
   "messages": {
     "input": "input",

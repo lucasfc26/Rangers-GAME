@@ -6,7 +6,7 @@ import type { ArenaState } from "../../server/src/rooms/arena-state.ts";
 import { ArrowPhase } from "../../server/src/weapons/arrow.ts";
 import type { BotView } from "./bot.ts";
 
-export const MAP_IDS_FOR_BOTS = ["castle_ruins", "wildwood", "volcanic_crater", "skyfall"];
+export const MAP_IDS_FOR_BOTS = ["castle_ruins", "wildwood", "volcanic_crater", "skyfall", "neon_city", "clockwork_town"];
 const layouts = new Map(MAP_IDS_FOR_BOTS.map((id) => [id, layoutCells(MAPS.get(id)!.platforms, TERRAIN.cellSize)]));
 
 /** What one connected player can see, or null while out of the match. */

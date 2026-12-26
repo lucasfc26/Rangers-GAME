@@ -28,6 +28,10 @@ static func named(theme_id: String) -> ArenaTheme:
 			return _illustrated(theme_id, "6d5f62", "9c6b3a", "a87444", "123a56")
 		"sky":
 			return _illustrated(theme_id, "a5825f", "b98a52", "eef6ff", "bfe6ff")
+		"neon":
+			return _illustrated(theme_id, "646c82", "7b8296", "74dbe8", "120f2e")
+		"clockwork":
+			return _illustrated(theme_id, "b9c6d8", "9c6b3f", "bfe6f5", "1d4a6e")
 	return _make("castle", ["a9a3b8", "857e9c"], Cap.TURF, "7fcf5b", ["c68a4e", "9c6434"], ["d8c79a", "ab9668"], ["4a7bd0", "a59ec4", "f3c9a0"], "4a2060")
 
 

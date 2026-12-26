@@ -65,7 +65,7 @@ function play(settings: MatchSettings, players: number, seed: number) {
 
 const base = defaultSettings();
 const setups: [string, Partial<MatchSettings>, number][] = [
-  ...["castle_ruins", "wildwood", "volcanic_crater", "skyfall"].flatMap((map): [string, Partial<MatchSettings>, number][] => [
+  ...["castle_ruins", "wildwood", "volcanic_crater", "skyfall", "neon_city", "clockwork_town"].flatMap((map): [string, Partial<MatchSettings>, number][] => [
     [`${map}, 8 players`, { map }, 8],
     [`${map}, 4 players`, { map }, 4],
   ]),

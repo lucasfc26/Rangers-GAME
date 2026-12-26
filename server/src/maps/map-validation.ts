@@ -15,6 +15,8 @@ import { stepMovement } from "../simulation/movement.ts";
 const MIN_SPAWN_DISTANCE = 180;
 const MIN_VERTICAL_LEVELS = 3;
 const MAX_ROUTE_TICKS = 150;
+/** Marks routes that go down through a one-way platform, with crouch and jump. */
+const DROP = -2;
 
 /** Structural checks. Returns human-readable problems; empty means valid. */
 export function validateMap(map: MapDefinition, config: MovementConfig): string[] {
@@ -91,13 +93,16 @@ function directRoutes(
   for (const x of starts) {
     if (overlapsSolid(map.platforms, x, from.y, halfWidth, config.hitbox.standHeight)) continue;
     for (const direction of [Button.left, 0, Button.right]) {
-      for (const jumpTick of [-1, 1, 12]) {
-        for (const secondJump of secondJumps) {
+      for (const jumpTick of [-1, 1, 12, DROP]) {
+        const dropping = jumpTick === DROP;
+        if (dropping && from.kind !== "oneway") continue;
+        for (const secondJump of dropping ? [0] : secondJumps) {
           for (const steerTicks of [20, 40, MAX_ROUTE_TICKS]) {
             const body = createPlayerBody({ x, y: from.y });
             for (let tick = 0; tick < MAX_ROUTE_TICKS && body.alive; tick++) {
+              const drop = dropping && tick >= 1 && tick <= 2 ? Button.crouch | (tick === 2 ? Button.jump : 0) : 0;
               const jump = tick === jumpTick || (secondJump > 0 && tick === jumpTick + secondJump);
-              const buttons = (tick < steerTicks ? direction : 0) | (jump ? Button.jump : 0);
+              const buttons = drop | (tick < steerTicks ? direction : 0) | (jump ? Button.jump : 0);
               stepMovement(body, { buttons, aim: 0 }, map, config, rules);
               if (body.grounded && tick > jumpTick) {
                 const landed = map.platforms.find(
