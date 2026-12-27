@@ -23,6 +23,6 @@ All eight milestones of the brief are implemented.
 
 ## Ideas for later
 
-- An illustration for Castle Ruins, the last map drawn in code.
+- An illustration for Proving Grounds, the practice arena and the last one drawn in code.
 - Accounts that move between computers.
 - Lag compensation, if real matches show it is needed.

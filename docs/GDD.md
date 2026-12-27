@@ -119,7 +119,7 @@ All modes share the same rules.
 | Volcanic Shipwreck Bay | `volcanic_crater` | Fort, wrecked ship and lava rocks with open sea between them |
 | Neon City | `neon_city` | Rooftops joined by glass bridges: no gaps until the glass breaks |
 | Clockwork Town | `clockwork_town` | Clock tower, gears and crane over thin ice: no gaps until the ice breaks |
-| Castle Ruins | `castle_ruins` | Symmetric castle, the only one still drawn in code |
+| Castle Ruins | `castle_ruins` | Three towers joined by plank bridges over a moat; stone blocks give cover on the ground |
 
 Glass, thin ice, mushroom caps and signs are fragile: they break after under a second of standing on them. Keep about 150 px between the ground, or a gap, and the underside of a solid platform. Anything lower stops jumps and makes gaps uncrossable, so make it one-way instead.
 

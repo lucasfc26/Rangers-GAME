@@ -82,7 +82,7 @@ test("a match needs two players, everyone ready and the host's start", async () 
 });
 
 test("a full round: countdown, authoritative movement, a fall, results, rematch and lobby", async () => {
-  const host = await create({ map: "castle_ruins" });
+  const host = await create({ map: "proving_grounds" });
   const guest = await join(host.roomId);
   const releaseEarly = hold(guest, Button.right);
   guest.send("ready", true);
@@ -95,7 +95,7 @@ test("a full round: countdown, authoritative movement, a fall, results, rematch 
   assert.ok(Math.abs(seen().x - spawnX) < 10, "nobody moves during the countdown");
   releaseEarly();
 
-  // In Castle Ruins the guest starts on the far right and walks off the edge.
+  // In Proving Grounds the guest starts on the far right and walks off the edge.
   const release = hold(guest, Button.right);
   await until("the results", () => host.state.phase === "results", 8000);
   release();
@@ -193,7 +193,7 @@ test("a shot is synchronized: the arrow leaves the hand, hits, and everyone sees
 });
 
 test("the countdown waits until everyone has loaded, but not for someone who never does", async () => {
-  const host = await create({ map: "castle_ruins" });
+  const host = await create({ map: "proving_grounds" });
   const guest = await join(host.roomId);
   for (const [guestLoads, ticks] of [[true, 0], [false, 40]] as const) {
     guest.send("ready", true);

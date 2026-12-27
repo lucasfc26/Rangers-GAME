@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0 – 2026-12-26
+
+- Castle Ruins is now the project owner's illustration, with a new layout that follows it. All six match maps are illustrated.
+- Protocol 9: everyone has to update together.
+
 ## 1.3.0 – 2026-12-26
 
 - Wildwood, Volcanic Crater and Skyfall are now the project owner's illustrations, with new layouts that follow them. On screen they are Enchanted Forest, Volcanic Shipwreck Bay and Sky Islands.

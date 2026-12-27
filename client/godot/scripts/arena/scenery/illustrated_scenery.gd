@@ -30,6 +30,8 @@ func draw_moving(c: CanvasItem, clock: float) -> void:
 			_traffic(c, clock)
 		"clockwork":
 			_snow(c, clock)
+		"ruins":
+			_braziers(c, clock)
 
 
 func _petals(c: CanvasItem, clock: float) -> void:
@@ -84,3 +86,16 @@ func _snow(c: CanvasItem, clock: float) -> void:
 		var fall := fposmod(clock * 48.0 * near + hash_at(i, 1) * 920.0, 920.0) - 10.0
 		var at := Vector2(drift(clock, -14.0 * near, hash_at(i, 2) * 1900.0) + 14.0 * sin(clock * 0.8 + i), fall)
 		c.draw_circle(at, 3.4 * near, Color(1.0, 1.0, 1.0, 0.75 * near))
+
+
+## Flickering fires in the courtyard and crows over the hills.
+func _braziers(c: CanvasItem, clock: float) -> void:
+	for at: Vector2 in [Vector2(488, 548), Vector2(1108, 546)]:
+		glow(c, at, 34.0 + 5.0 * sin(clock * 9.0 + at.x) + 3.0 * sin(clock * 23.0), Color(1.0, 0.65, 0.25, 0.55))
+		for i: int in 5:
+			var age := fposmod(clock * (0.5 + 0.3 * hash_at(i)) + hash_at(i, int(at.x)), 1.0)
+			c.draw_circle(at + Vector2(9.0 * sin(clock * 2.0 + i * 2.1), -46.0 * age), 1.9 * (1.0 - age) + 0.4, Color(1.0, 0.72, 0.3, 1.0 - age))
+	for i: int in 5:
+		var at := Vector2(drift(clock, 30.0 + 6.0 * hash_at(i), i * 370.0), 90.0 + 34.0 * i + 10.0 * sin(clock * 0.9 + i))
+		var flap := 5.0 * sin(clock * 7.0 + i * 1.7)
+		c.draw_polyline(PackedVector2Array([at + Vector2(-9, -flap), at + Vector2(-3, -1), at, at + Vector2(3, -1), at + Vector2(9, -flap)]), Color("3b2f45"), 2.5)
