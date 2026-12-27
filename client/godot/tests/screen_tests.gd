@@ -58,6 +58,7 @@ func _run() -> void:
 
 	Net.send_start()
 	await _load_match()
+	await _walk("the rematch")
 	_friend.leave()
 	await _until("the results of the rematch", func() -> bool: return Net.state().phase == "results")
 	Net.send_return_to_lobby()
@@ -83,6 +84,19 @@ func _load_match() -> void:
 	_check(_screen() is LoadingScreen, "nobody starts before everyone has loaded")
 	_friend.send_loading(100)
 	await _until("the match", func() -> bool: return _screen() is MatchScene and Net.state().phase == "playing")
+
+
+## The server must follow the keys, not only the local prediction.
+func _walk(when: String) -> void:
+	var game := _screen() as MatchScene
+	var from: float = _friend.state().players[Net.session_id()].x
+	Input.action_press(&"move_left" if from > 800.0 else &"move_right")
+	await _until("the server to move the character in " + when, func() -> bool:
+		return absf(_friend.state().players[Net.session_id()].x - from) > 40.0
+	, 3.0)
+	_check(game.predictor.last_correction < 5.0, "the character does not shake in %s (%.1f px)" % [when, game.predictor.last_correction])
+	Input.action_release(&"move_left")
+	Input.action_release(&"move_right")
 
 
 ## The friend walks off the arena.

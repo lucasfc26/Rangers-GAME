@@ -53,7 +53,7 @@ export class InputQueue {
     this.#current = { ...this.#current, buttons: 0 };
   }
 
-  /** Accepts a client that starts counting from 1 again after reconnecting. */
+  /** Accepts a client that starts counting from 1 again, after reconnecting or in a new match. */
   reset(): void {
     this.#frames = [];
     this.#lastQueuedSeq = 0;

@@ -346,6 +346,9 @@ export class ArenaRoom extends Room<{ state: ArenaState; metadata: RoomNotice }>
     this.#loadingTicks += 1;
     const waiting = [...this.#members.values()].some(({ state }) => state.inMatch && state.connected && state.loading < 100);
     if (this.#loadingTicks < (waiting ? this.loading.maxTicks : this.loading.minTicks)) return;
+    // The match scene is new in every match and counts its inputs from 1 again. Nobody sends any while
+    // loading, so nothing from the previous match can arrive after this.
+    for (const { inputs } of this.#members.values()) inputs.reset();
     this.state.countdown = this.countdownTicks;
     this.#setPhase("countdown");
   }

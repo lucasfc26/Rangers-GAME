@@ -106,6 +106,11 @@ test("a full round: countdown, authoritative movement, a fall, results, rematch 
   host.send("start");
   await until("the rematch", () => guest.state.phase === "countdown");
   assert.equal(me(guest).alive, true);
+  assert.equal(me(guest).lastInputSeq, 0, "nothing is left of the previous match");
+  await until("the start of the rematch", () => host.state.phase === "playing");
+  const rematchX = seen().x;
+  guest.send("input", { seq: 1, buttons: Button.left, aim: 0 });
+  await until("the guest to move, counting from 1 again", () => seen().x < rematchX - 20);
   await guest.leave();
   await until("a win by forfeit", () => host.state.phase === "results", 6000);
   host.send("lobby");
