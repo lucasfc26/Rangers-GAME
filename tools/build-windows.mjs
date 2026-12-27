@@ -8,7 +8,8 @@ import { join } from "node:path";
 
 const root = join(import.meta.dirname, "..");
 const folder = join(root, "build/windows");
-const server = process.argv.find((argument) => argument.startsWith("--server="))?.slice("--server=".length);
+const server = process.argv.find((argument) => argument.startsWith("--server="))?.slice("--server=".length)
+  ?? "wss://games.maselcorp.com.br/rangers";
 
 if (!existsSync(join(root, ".tools/export_templates/windows_release_x86_64.exe"))) {
   console.error("Missing .tools/export_templates/windows_release_x86_64.exe; see docs/DEPLOYMENT.md.");

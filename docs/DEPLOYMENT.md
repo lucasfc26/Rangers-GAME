@@ -63,9 +63,10 @@ Check it from any computer: `node tools/load-test.ts --server=wss://play.example
 ## Windows build for friends
 
 ```bash
+npm run build:windows
 npm run build:windows -- --server=wss://play.example.com
 ```
 
-Zip and share the whole `build/windows` folder: the game, its network library and `server.txt`, which holds the address so nobody has to type it. Windows will warn that the publisher is unknown, because the game is not code-signed.
+Zip and share the whole `build/windows` folder: the game, its network library and `server.txt`, which holds the address so nobody has to type it. Without `--server`, the build writes `wss://games.maselcorp.com.br/rangers`. Windows will warn that the publisher is unknown, because the game is not code-signed.
 
 The build needs `.tools/export_templates/windows_release_x86_64.exe`, from `Godot_v4.8-stable_export_templates.tpz` on the [Godot releases page](https://github.com/godotengine/godot/releases/tag/4.8-stable) (a zip file; the template is in its `templates` folder).
