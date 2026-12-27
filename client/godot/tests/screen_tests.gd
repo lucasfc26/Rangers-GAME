@@ -16,10 +16,27 @@ func _run() -> void:
 	Input.parse_input_event(key)
 	await _until("a key to open the menu", func() -> bool: return _screen() is MainMenu)
 
-	(_screen() as MainMenu)._create_room()
-	await _until("the room", func() -> bool: return _screen() is Lobby)
 	_friend = _session()
-	_friend.join_room(Settings.server_url, Net.code(), {"name": "Friend"})
+	(_screen() as MainMenu)._open_rooms()
+	var rooms := (_screen() as MainMenu)._page as RoomsPage
+	await _until("an empty list", func() -> bool: return rooms._message.text == tr("rooms.none"))
+	_friend.create_room(Settings.server_url, {"name": "Friend"}, {}, {"title": "Locked", "password": "secret"})
+	await _until("the friend's room in the list", func() -> bool: return rooms._rows.get_child_count() == 1)
+	(rooms._rows.get_child(0) as RoomCard).button.pressed.emit()
+	_check(rooms._dialog != null, "a room with a password asks for it")
+	rooms._dialog.confirmed.emit("", "wrong")
+	await _until("the refusal", func() -> bool: return rooms._toast._label.text == tr("error.password"))
+	_friend.leave()
+	await _until("the empty list again", func() -> bool: return rooms._rows.get_child_count() == 0)
+
+	rooms._ask_new_room()
+	rooms._dialog._title.text = "Test room"
+	rooms._dialog._confirm()
+	await _until("the room", func() -> bool: return _screen() is Lobby)
+	_check((_screen() as Lobby)._title.text == "Test room", "the room shows its name")
+	var list := await Net.fetch_rooms(Settings.server_url)
+	_check(list.ok() and list.body["rooms"].size() == 1, "the new room is in the list")
+	_friend.join_room(Settings.server_url, list.body["rooms"][0]["code"], {"name": "Friend"})
 	await _until("the friend", func() -> bool: return _friend.me() != null)
 	Net.send_settings({"map": "proving_grounds"})
 	var lobby := _screen() as Lobby
@@ -46,7 +63,11 @@ func _run() -> void:
 	Net.send_return_to_lobby()
 	await _until("the room again", func() -> bool: return _screen() is Lobby)
 	(_screen() as Lobby)._leave()
-	await _until("the menu again", func() -> bool: return _screen() is MainMenu)
+	await _until("the list of rooms again", func() -> bool: return _screen() is MainMenu and (_screen() as MainMenu)._page is RoomsPage)
+	rooms = (_screen() as MainMenu)._page
+	rooms._enter_quickly()
+	await _until("a new room, because none was open", func() -> bool: return _screen() is Lobby and Net.is_host())
+	Net.leave()
 
 
 func _screen() -> Node:

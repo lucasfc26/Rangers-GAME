@@ -10,7 +10,8 @@ var _rules := RulesPanel.new()
 var _rules_window: Control
 var _characters := CharacterGrid.new(Vector2(154, 178))
 var _info := CharacterInfo.new(Vector2(250, 214), false)
-var _title := UiKit.heading("", 32, UiKit.LIGHT)
+var _title := UiKit.heading("", 26, UiKit.LIGHT)
+var _code := UiKit.heading("", 18, Color("bcd3e6"))
 var _mode: Label
 var _summary := UiKit.heading("", 20, UiKit.LIGHT)
 var _latency := UiKit.heading("", 20)
@@ -53,7 +54,9 @@ func _build_top() -> void:
 	var line := ColorRect.new()
 	line.color = Color("c9a469")
 	add_child(UiKit.place(line, Rect2(0, 72, 1600, 4)))
-	add_child(UiKit.place(_title, Rect2(28, 14, 560, 46)))
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	add_child(UiKit.place(_title, Rect2(28, 6, 540, 36)))
+	add_child(UiKit.place(_code, Rect2(28, 41, 540, 26)))
 	var strip := UiKit.panel(UiKit.box(Color(UiKit.NAVY, 0.96), Color("c9a469"), 16, 0, 8))
 	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_summary.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
@@ -166,12 +169,14 @@ func _refresh() -> void:
 			_cards[slot].show_player(player, slot + 1, color, id == state.hostId, id == Net.session_id())
 		else:
 			_cards[slot].show_empty(slot + 1)
+	var host: ArenaState.PlayerState = state.players.get(state.hostId)
+	_title.text = RoomCard.title_of(state.title, host.name if host != null else me.name)
+	_code.text = tr("lobby.code_locked" if state.hasPassword else "lobby.code") % Net.code()
 	_show_start(state, me)
 	if state.settings != _shown_settings or Net.is_host() != _shown_editable:
 		_shown_settings = state.settings
 		_shown_editable = Net.is_host()
 		_rules.show_settings(settings, _shown_editable)
-		_title.text = tr("lobby.room") % Net.code()
 		_mode.text = tr("mode.%s" % settings["mode"])
 		var lives := 1 if settings["mode"] == "sudden_death" else int(settings["lives"])
 		_summary.text = tr("lobby.summary") % [tr("map.%s" % settings["map"]), int(settings["durationMinutes"]), lives]
@@ -226,11 +231,13 @@ func _open_settings() -> void:
 
 func _leave() -> void:
 	Net.leave()
+	Scenes.back_to_rooms = true
 	Scenes.open(self, Scenes.MAIN_MENU)
 
 
 func _on_left(reason: String) -> void:
 	Scenes.pending_message = reason
+	Scenes.back_to_rooms = true
 	Scenes.open(self, Scenes.MAIN_MENU)
 
 

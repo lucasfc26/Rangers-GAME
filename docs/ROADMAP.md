@@ -6,7 +6,7 @@ All eight milestones of the brief are implemented.
 |---|---|---|
 | 1. Movement | Movement, double jump, platforms, falling | Unit tests, traces replayed in Godot |
 | 2. Arrow combat | Aim, preview, charge, flight, collecting, one arrow each | Unit tests, traces, random fights |
-| 3. Multiplayer | Private rooms by code, lobby, prediction, reconnection | Eight real connections; 120 ms added latency; dropped connection |
+| 3. Multiplayer | Public list of rooms with optional passwords, codes, lobby, prediction, reconnection | Eight real connections; 120 ms added latency; dropped connection |
 | 4. Online combat | Lives, elimination, spectating, results, modes | Room and match tests |
 | 5. Special weapons | Crates and seven weapons | Unit tests, screenshots |
 | 6. Destruction | Pieces, three stages, six events | Unit tests, traces, screenshots |

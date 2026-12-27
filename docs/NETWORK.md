@@ -4,7 +4,12 @@ Values live in `shared/protocols/protocol.json`; client and server must have the
 
 ## Room life cycle
 
-One Colyseus room type, `arena`. Its room id is the five-character code friends type in. Rooms are private: they are never listed.
+One Colyseus room type, `arena`. Its room id is a five-character code. Every room with someone in it is listed, also during a match.
+
+- **List:** `GET /rooms` beside the game server answers `{version, rooms}` with title, host, mode, map, phase, players, seats and whether there is a password (`server/src/rooms/room-list.ts`). The client asks every 2.5 seconds while the list is open. Quick join takes the first open room in the lobby phase without a password, or creates one.
+- **Password:** optional, given at creation, checked by the server for everyone who joins, also by code. It never appears in the list or the room state.
+- **Taking a seat:** the client posts to `/matchmake/…` itself and hands the reservation to the SDK with the full address as `publicAddress`. SDK 0.18.10 drops the path of an address such as `wss://host/rangers`, so its own `create` and `join_by_id` would ask the wrong site.
+- **Accounts:** with `REQUIRE_ACCOUNT=1` the server refuses anyone without one. In production accounts come from the MaselCorp launch token.
 
 `lobby` → `loading` → `countdown` (3 s) → `playing` → `results` → `lobby`, or `loading` again for a rematch.
 

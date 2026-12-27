@@ -111,6 +111,9 @@ export const ArenaState = schema(
     phase: t.string(),
     /** Session id of the host. */
     hostId: t.string(),
+    /** Name of the room; empty when its creator gave none. */
+    title: t.string(),
+    hasPassword: t.boolean(),
     /** MatchSettings as JSON; changes rarely and only in the lobby. */
     settings: t.string(),
     tick: t.uint32(),

@@ -32,8 +32,9 @@ func _menus() -> void:
 	title.free()
 	var menu := _show(Scenes.MAIN_MENU)
 	await _shoot("01_menu", 0.6)
-	menu._show_play()
-	await _shoot("02_play", 0.2)
+	menu._open_rooms()
+	await _rooms(menu._page)
+	menu._page.leave()
 	for page: Array in [
 		["03_character", CharacterPage, []], ["04_achievements", AchievementsPage, []],
 		["05_statistics", StatisticsPage, ["ranking", "recent"]], ["06_settings", SettingsPage, ["controls", "account"]],
@@ -49,6 +50,39 @@ func _menus() -> void:
 	var practice := _show(Scenes.PRACTICE)
 	await _shoot("07_practice", 0.6)
 	practice.free()
+
+
+## The list with other people's rooms, and the windows over it.
+func _rooms(page: RoomsPage) -> void:
+	await _shoot("02_rooms_empty", 0.8)
+	var hosts: Array[NetworkSession] = []
+	for room: Array in [
+		["Bia", {"map": "neon_city", "mode": "chaos"}, {"title": "Só os brabos"}], ["Caio", {"map": "castle_ruins", "maxPlayers": 4}, {}],
+		["Duda", {"map": "volcanic_crater", "mode": "team_battle"}, {"title": "Treino do clã", "password": "x"}],
+		["Edu", {"map": "wildwood", "mode": "survival"}, {}], ["Gabi", {"map": "skyfall"}, {"title": "MMMMMMMMMMMMMMMMMMMMMMMMMMMM"}],
+	]:
+		var host := NetworkSession.new()
+		add_child(host)
+		host.create_room(Settings.server_url, {"name": room[0]}, room[1], room[2])
+		await _until(func() -> bool: return host.me() != null)
+		hosts.append(host)
+	var guest := NetworkSession.new()
+	add_child(guest)
+	guest.join_room(Settings.server_url, hosts[0].code(), {"name": "Hugo"})
+	await _until(func() -> bool: return guest.me() != null)
+	guest.send_ready(true)
+	await _until(func() -> bool: return hosts[0].state().players.has(guest.session_id()) and hosts[0].state().players[guest.session_id()].ready)
+	hosts[0].send_start()
+	await page.refresh()
+	await _shoot("02_rooms", 0.4)
+	page._ask_new_room()
+	await _shoot("02_rooms_new", 0.2)
+	page._ask_password("X")
+	await _shoot("02_rooms_password", 0.2)
+	page._close_dialog()
+	for session: NetworkSession in hosts + [guest]:
+		session.leave()
+		session.queue_free()
 
 
 func _online() -> void:

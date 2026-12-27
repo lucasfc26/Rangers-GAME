@@ -11,6 +11,8 @@ const PRACTICE := "res://scenes/prototype/practice_arena.tscn"
 
 ## Shown once by the main menu, for example after losing the connection. A translation key.
 static var pending_message := ""
+## The main menu opens the list of rooms at once, after leaving one.
+static var back_to_rooms := false
 
 
 static func open(from: Node, path: String) -> void:

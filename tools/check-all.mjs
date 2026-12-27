@@ -3,8 +3,8 @@ import { spawn, spawnSync } from "node:child_process";
 import { join } from "node:path";
 
 const root = join(import.meta.dirname, "..");
-// The two online tests measure timing, so they take turns.
-const checks = [["typecheck"], ["sync -- --check"], ["test:server"], ["test:client"], ["test:online", "test:screens"]];
+// The online tests measure timing, so they take turns.
+const checks = [["typecheck"], ["sync -- --check"], ["test:server"], ["test:client"], ["test:online", "test:screens", "test:platform"]];
 
 // Two Godot imports at once corrupt each other, so refresh the cache before the parallel part.
 spawnSync(process.execPath, [join(root, "tools/godot.mjs"), "--prepare"], { stdio: "inherit" });

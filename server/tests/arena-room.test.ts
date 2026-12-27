@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Button, defaultSettings, MATCH, MOVEMENT, type MatchResults, type MatchSettings } from "@arrow-chaos/shared";
+import { Button, defaultSettings, MATCH, MOVEMENT, type MatchResults, type MatchSettings, PROTOCOL_VERSION } from "@arrow-chaos/shared";
 import { me, type Session, startMatch, until, useServer } from "./room-harness.ts";
 
 const { client, create, join } = useServer(26567);
@@ -257,5 +257,61 @@ test("team battles need players on both teams", async () => {
   host.send("start");
   await until("the refusal", () => notices.length === 1);
   assert.deepEqual(notices, ["needs_teams"]);
+  await leaveAll(host, guest);
+});
+
+interface Listed {
+  code: string;
+  title: string;
+  host: string;
+  mode: string;
+  map: string;
+  phase: string;
+  players: number;
+  maxPlayers: number;
+  hasPassword: boolean;
+  open: boolean;
+}
+const listed = async (code: string): Promise<Listed | undefined> => {
+  const { version, rooms } = (await (await fetch("http://localhost:26567/rooms")).json()) as { version: number; rooms: Listed[] };
+  assert.equal(version, PROTOCOL_VERSION);
+  return rooms.find((room) => room.code === code);
+};
+const untilListed = async (what: string, code: string, condition: (room: Listed | undefined) => boolean): Promise<void> => {
+  for (let i = 0; i < 100; i++) {
+    if (condition(await listed(code))) return;
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  }
+  assert.fail(`the list never showed ${what}: ${JSON.stringify(await listed(code))}`);
+};
+
+test("the list of rooms shows what is open, and follows players, rules and matches", async () => {
+  const host = await create({ map: "neon_city", maxPlayers: 3, allowSpectators: false }, { name: "Ana", title: "  Sala\n da Ana " });
+  assert.deepEqual(await listed(host.roomId), {
+    code: host.roomId, title: "Sala da Ana", host: "Ana", mode: "last_standing", map: "neon_city", phase: "lobby",
+    players: 1, maxPlayers: 3, hasPassword: false, open: true,
+  });
+  const guest = await join(host.roomId, { name: "Bia" });
+  host.send("settings", { map: "wildwood", mode: "chaos" });
+  await untilListed("the new rules", host.roomId, (room) => room?.map === "wildwood" && room.mode === "chaos" && room.players === 2);
+  await startMatch(host, guest);
+  await untilListed("the closed match", host.roomId, (room) => room?.phase === "playing" && !room.open);
+  await host.leave();
+  await untilListed("the new host", host.roomId, (room) => room?.host === "Bia" && room.players === 1);
+  await guest.leave();
+  await untilListed("nothing", host.roomId, (room) => room === undefined);
+});
+
+test("a password keeps people out, and nobody outside can read it", async () => {
+  const host = await create({}, { password: " segredo " });
+  assert.equal(host.state.hasPassword, true);
+  const line = await listed(host.roomId);
+  assert.equal(line?.hasPassword, true);
+  assert.ok(!JSON.stringify([line, host.state]).includes("segredo"));
+  for (const options of [{}, { password: "Segredo" }, { password: 7 }, { password: ["segredo"] }]) {
+    await assert.rejects(client().joinById(host.roomId, options), /wrong password/);
+  }
+  assert.equal(host.state.players.size, 1);
+  const guest = await join(host.roomId, { password: "segredo" });
   await leaveAll(host, guest);
 });

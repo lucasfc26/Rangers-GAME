@@ -274,9 +274,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_left(reason: String) -> void:
 	Scenes.pending_message = reason
+	Scenes.back_to_rooms = true
 	Scenes.open(self, Scenes.MAIN_MENU)
 
 
 func _leave() -> void:
 	Net.leave()
+	Scenes.back_to_rooms = true
 	Scenes.open(self, Scenes.MAIN_MENU)

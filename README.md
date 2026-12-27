@@ -2,11 +2,13 @@
 
 Project name: ARROW CHAOS.
 
-A 2D cartoon-fantasy arena fighter for 2–8 friends. Everyone has exactly one arrow; the last one standing wins.
+A 2D cartoon-fantasy online arena fighter for 2–8 players. Everyone has exactly one arrow; the last one standing wins.
 
-Private rooms by code, five modes, six maps that fall apart, seven special weapons, eight characters, 18 achievements, English and Brazilian Portuguese. What has and has not been verified is in [docs/ROADMAP.md](docs/ROADMAP.md).
+A public list of online rooms with optional passwords, five modes, six maps that fall apart, seven special weapons, eight characters, 18 achievements, English and Brazilian Portuguese. What has and has not been verified is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## Play from this repository
+## Run from this repository
+
+This is for development. Players use the Windows build, which always connects to the official server.
 
 Needs Node.js 24 or newer and Godot 4.8 (standard build, not .NET), found in this order: the `GODOT` environment variable, `.tools/godot/`, then `godot` on `PATH`.
 
@@ -14,7 +16,7 @@ Needs Node.js 24 or newer and Godot 4.8 (standard build, not .NET), found in thi
 2. `npm run server` in one terminal
 3. `npm run play` in another, once per player
 
-In the game: click to start, Play, Create room, share the code, choose characters, start. Practice needs no server. To play with friends elsewhere, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+In the game: click to start, Play, then enter a room from the list or create one, choose characters, start. Practice needs no server. The official server is described in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Controls
 

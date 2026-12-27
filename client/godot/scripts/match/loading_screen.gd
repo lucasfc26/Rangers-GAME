@@ -187,6 +187,7 @@ func _open(scene: String) -> void:
 func _on_left(reason: String) -> void:
 	_opened = true
 	Scenes.pending_message = reason
+	Scenes.back_to_rooms = true
 	Scenes.open(self, Scenes.MAIN_MENU)
 
 

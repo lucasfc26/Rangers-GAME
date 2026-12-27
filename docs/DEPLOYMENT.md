@@ -1,12 +1,26 @@
 # Playing online
 
-## Option A: host from your own computer
+Everyone plays on one official server. Its rooms appear in the game's list; players cannot host their own.
 
-1. `npm run server`. It listens on 2567 (game) and 2568 (statistics) and saves to `server/data/local-store.json`.
-2. Friends on the same network open Settings and type `your-ip:2567` as the server address.
-3. For friends elsewhere, forward TCP ports 2567 and 2568 on your router. This traffic is not encrypted; prefer option B.
+`npm run server` is only for development: the game started with `npm run play` connects to it.
 
-## Option B: Ubuntu 24.04 VPS
+## Beside the MaselCorp store (production)
+
+The game runs under `/rangers` of the store's site, and only people who open it from the platform can play.
+
+1. In `infrastructure/.env` set `POSTGRES_PASSWORD`, `MASEL_API_URL`, `MASEL_CLIENT_ID` and `MASEL_CLIENT_SECRET`. `DOMAIN` must be set too, although its Nginx does not run here.
+2. Start or update, in `infrastructure`:
+
+   ```bash
+   sudo docker compose -f compose.yaml -f compose.masel.yaml up -d --build --wait
+   ```
+
+3. The host's Nginx removes `/rangers` and forwards `/rangers/api/` to `127.0.0.1:8093` and everything else, WebSockets included, to `127.0.0.1:8092`.
+4. Check: `https://games.maselcorp.com.br/rangers/rooms` answers with `"version"` equal to the one in `shared/protocols/protocol.json`.
+
+Update the server first, then publish the new Windows build.
+
+## On its own Ubuntu 24.04 VPS
 
 Needs a domain or subdomain whose DNS A record points at the VPS, and ports 80 and 443 open.
 
@@ -60,7 +74,7 @@ Restarting the game service ends running matches. When the protocol version chan
 
 Check it from any computer: `node tools/load-test.ts --server=wss://play.example.com --rooms=1 --seconds=10`.
 
-## Windows build for friends
+## Windows build
 
 ```bash
 npm run build:windows

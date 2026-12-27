@@ -2,6 +2,8 @@
   "characters": ["knight", "archer", "barbarian", "goblin", "mage", "skeleton", "dwarf", "rogue"],
   "playerColors": ["#3f7fe0", "#e0483f", "#46b45a", "#f0b429", "#9a5be0", "#2fb8b0", "#ef7fb5", "#a8703f"],
   "nameMaxLength": 16,
+  "roomTitleMaxLength": 28,
+  "passwordMaxLength": 16,
   "codeLength": 5,
   "codeAlphabet": "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
   "loading": { "minTicks": 180, "maxTicks": 1200 },

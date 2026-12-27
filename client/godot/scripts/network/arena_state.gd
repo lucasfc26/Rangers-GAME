@@ -130,6 +130,8 @@ static func definition() -> Array:
 		Field.new("protocolVersion", UINT16),
 		Field.new("phase", STRING),
 		Field.new("hostId", STRING),
+		Field.new("title", STRING),
+		Field.new("hasPassword", BOOLEAN),
 		Field.new("settings", STRING),
 		Field.new("tick", UINT32),
 		Field.new("countdown", UINT16),

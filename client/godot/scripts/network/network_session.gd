@@ -23,6 +23,8 @@ const PING_INTERVAL := 1.0
 const RELEASE_DELAY := 5.0
 ## Colyseus closes with this code after an intentional leave.
 const CONSENTED := 4000
+## Its code for people without a valid account, on servers that ask for one.
+const AUTH_FAILED := 525
 
 var rtt_ms := 0.0
 ## Tracked here because Room.connected of SDK 0.18.10 collides with Object.is_connected in Godot 4.8.
@@ -32,24 +34,32 @@ var is_online := false
 ## whole game for two seconds.
 static var _clients: Dictionary[String, Colyseus.Client] = {}
 
-var _client: Colyseus.Client
 var _room: Colyseus.Room
 var _joining := false
+## Counts attempts, so an answer that comes after giving up is ignored.
+var _attempt := 0
 var _join_elapsed := 0.0
 var _ping_elapsed := 0.0
 var _protocol := GameData.protocol()
 
 
-func create_room(server_url: String, profile: Dictionary, settings: Dictionary = {}) -> void:
-	var options := profile.duplicate()
+## `room` may hold a title and a password.
+func create_room(server_url: String, profile: Dictionary, settings: Dictionary = {}, room_options: Dictionary = {}) -> void:
+	var options := profile.merged(room_options)
 	options["settings"] = settings
-	_open(server_url)
-	_attach(_client.create(ROOM, options))
+	_enter(server_url, "create/" + ROOM, options)
 
 
-func join_room(server_url: String, code: String, profile: Dictionary) -> void:
-	_open(server_url)
-	_attach(_client.join_by_id(code.strip_edges().to_upper(), profile))
+func join_room(server_url: String, code: String, profile: Dictionary, password: String = "") -> void:
+	var options := profile.duplicate()
+	if not password.is_empty():
+		options["password"] = password
+	_enter(server_url, "joinById/" + code.strip_edges().to_upper().uri_encode(), options)
+
+
+## Rooms open on a server: {"version", "rooms"}, see server/src/rooms/room-list.ts.
+func fetch_rooms(server_url: String) -> WebRequest.Reply:
+	return await WebRequest.send(self, HTTPClient.METHOD_GET, WebRequest.address(server_url) + "/rooms", JOIN_TIMEOUT)
 
 
 func leave() -> void:
@@ -130,13 +140,25 @@ func send_return_to_lobby() -> void:
 	_send("lobby")
 
 
-func _open(server_url: String) -> void:
+## Asks for a seat and takes it. SDK 0.18.10 could do both at once, but it drops the path of the address
+## (wss://host/rangers) and would ask the wrong site.
+func _enter(server_url: String, request: String, options: Dictionary) -> void:
 	leave()
-	if not _clients.has(server_url):
-		_clients[server_url] = Colyseus.Client.new(server_url)
-	_client = _clients[server_url]
 	_joining = true
 	_join_elapsed = 0.0
+	_attempt += 1
+	var attempt := _attempt
+	var url := "%s/matchmake/%s" % [WebRequest.address(server_url), request]
+	var seat := await WebRequest.send(self, HTTPClient.METHOD_POST, url, JOIN_TIMEOUT, options)
+	if attempt != _attempt or not _joining:
+		return
+	if not seat.body.has("sessionId"):
+		_fail_join(_reason(int(seat.body.get("code", 0)), str(seat.body.get("error", ""))))
+		return
+	if not _clients.has(server_url):
+		_clients[server_url] = Colyseus.Client.new(server_url)
+	seat.body["publicAddress"] = server_url.get_slice("://", 1).trim_suffix("/")
+	_attach(_clients[server_url].consume_seat_reservation(seat.body))
 
 
 ## The SDK may still be inside one of the room's callbacks, or closing its socket on another
@@ -146,7 +168,6 @@ func _close() -> void:
 		var keep: Array = [_room]
 		get_tree().create_timer(RELEASE_DELAY).timeout.connect(keep.clear)
 	_room = null
-	_client = null
 	_joining = false
 	is_online = false
 	rtt_ms = 0.0
@@ -228,16 +249,23 @@ func _on_message(type: Variant, data: Variant, source: Colyseus.Room) -> void:
 		achievements_unlocked.emit(data)
 
 
-func _on_error(_code: int, message: String, source: Colyseus.Room) -> void:
-	if source != _room or not _joining:
-		return
+func _on_error(code_number: int, message: String, source: Colyseus.Room) -> void:
+	if source == _room and _joining:
+		_fail_join(_reason(code_number, message))
+
+
+## Translation key for a refusal of the server.
+static func _reason(code_number: int, message: String) -> String:
 	var text := message.to_lower()
+	if code_number == AUTH_FAILED:
+		return "error.login"
+	if "password" in text:
+		return "error.password"
 	if "not found" in text or "invalid" in text:
-		_fail_join("error.room_not_found")
-	elif "locked" in text or "full" in text or "seat" in text:
-		_fail_join("error.room_full")
-	else:
-		_fail_join("error.unreachable")
+		return "error.room_not_found"
+	if "locked" in text or "full" in text:
+		return "error.room_full"
+	return "error.unreachable"
 
 
 func _on_left(code_number: int, _reason: String, source: Colyseus.Room) -> void:

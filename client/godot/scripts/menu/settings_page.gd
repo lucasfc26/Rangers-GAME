@@ -1,12 +1,12 @@
 class_name SettingsPage
 extends Page
-## Settings with tabs: sound and graphics, controls, name and server.
+## Settings with tabs: sound and graphics, controls, name.
 
 const LANGUAGES: Dictionary[String, String] = {"en": "English", "pt_BR": "Português (Brasil)"}
 const TABS: Dictionary[String, String] = {"general": "gear", "controls": "controller", "account": "account"}
 const CONTROLS: Array[String] = ["move", "jump", "crouch", "sprint", "aim", "shoot", "interact", "throw", "discard", "taunt", "menu"]
 
-## Inside a room the name, server and language stay as they are.
+## Inside a room the name and language stay as they are.
 var in_room := false
 
 var _tabs: Dictionary[String, Button] = {}
@@ -104,22 +104,6 @@ func _add_account() -> void:
 	name_edit.max_length = int(GameData.match_config()["nameMaxLength"])
 	name_edit.text_changed.connect(func(text: String) -> void: Settings.player_name = text)
 	rows.add_child(name_edit)
-	rows.add_child(UiKit.label(tr("settings.server")))
-	var server := LineEdit.new()
-	server.text = Settings.server_url
-	server.text_changed.connect(func(text: String) -> void: Settings.server_url = AppSettings.normalize_server_url(text))
-	rows.add_child(server)
-	var status := UiKit.heading("", 20)
-	var test := UiKit.button(tr("settings.test_server"), func() -> void:
-		status.text = tr("title.checking")
-		var up := await Account.is_server_up()
-		if is_instance_valid(status):
-			status.text = tr("title.online" if up else "title.offline")
-	)
-	var row := HBoxContainer.new()
-	row.add_child(test)
-	row.add_child(status)
-	rows.add_child(row)
 	var note := UiKit.label(tr("settings.account_note"), 18, Color(UiKit.INK, 0.8))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rows.add_child(note)

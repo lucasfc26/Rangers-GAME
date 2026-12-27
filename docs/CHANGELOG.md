@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.0 – 2026-12-26
+
+- Online rooms: Play opens a list of every open room, with arena, mode, host and players. Enter one, watch a match, use Quick join, or create a room with a name and an optional password. Codes still work.
+- The game always uses the official server: players can no longer type an address, and one saved earlier is ignored.
+- Fixed: rooms could not be created or joined on an address with a path, such as `wss://games.maselcorp.com.br/rangers`. The request went to the site around the game.
+- Opened without the platform on a server that requires it, the game now says so. An account the server no longer knows is replaced instead of blocking the player.
+- `npm run test:platform` plays against a server set up like production.
+- Protocol 10: the server has to be updated before the new game.
+
 ## 1.4.0 – 2026-12-26
 
 - Castle Ruins is now the project owner's illustration, with a new layout that follows it. All six match maps are illustrated.

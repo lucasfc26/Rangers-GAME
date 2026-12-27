@@ -67,7 +67,7 @@ Totals, records per character and achievements are not stored: `player-summary.t
 - `scripts/network`, `scripts/match`: connection, prediction, interpolation and the online match.
 - `scripts/menu`, `scripts/audio`, `scripts/app`: screens, sound, settings.
 - `scripts/prototype`: offline practice.
-- Screens: title → main menu → lobby → loading → match. `Page` is the framed full-screen page the menu opens over itself. `MatchLoader` loads the match in the background.
+- Screens: title → main menu → list of rooms → lobby → loading → match. Leaving a room goes back to the list. `Page` is the framed full-screen page the menu opens over itself. `MatchLoader` loads the match in the background.
 - `scripts/arena`, `characters`, `weapons`, `effects`, `ui`: presentation only. They read state and never change it, apart from the HUD's rule switches.
 
 Rendering interpolates between the last two ticks, so motion is smooth above 60 FPS.

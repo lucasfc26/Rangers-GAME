@@ -12,7 +12,7 @@ import {
   PROTOCOL_VERSION,
   ServerMessage,
 } from "@arrow-chaos/shared";
-import { type Client, matchMaker, Room } from "@colyseus/core";
+import { type Client, ErrorCode, matchMaker, Room, ServerError } from "@colyseus/core";
 import type { MatchEntrant } from "../entities/fighter.ts";
 import { MAPS } from "../maps/map-registry.ts";
 import { InputQueue } from "../networking/input-queue.ts";
@@ -23,6 +23,7 @@ import { ArenaState, PlayerState } from "./arena-state.ts";
 import { cleanText, parseProfile } from "./player-profile.ts";
 import { publishArrows, publishEnvironment, publishFighter, publishItems } from "./publish.ts";
 import { createRoomCode } from "./room-code.ts";
+import type { RoomNotice } from "./room-list.ts";
 
 const TICKS_PER_PATCH = Math.round(MOVEMENT.tickRate / PATCH_RATE_HZ);
 
@@ -42,12 +43,12 @@ interface Seat {
 }
 
 /**
- * A private room for one group of friends: lobby, matches and results.
+ * One room of the public list: lobby, matches and results. A password keeps strangers out.
  *
  * Clients only send intentions (inputs, readiness, host choices). Everything they see comes from
  * the Match simulation through the synchronized state.
  */
-export class ArenaRoom extends Room<{ state: ArenaState }> {
+export class ArenaRoom extends Room<{ state: ArenaState; metadata: RoomNotice }> {
   /** Where results are saved. Matches work without one. */
   static store: Store | null = null;
 
@@ -62,6 +63,8 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
   readonly #members = new Map<string, Member>();
   #settings: MatchSettings = defaultSettings();
   #match: Match | null = null;
+  /** Empty for rooms open to everyone. */
+  #password = "";
   #loadingTicks = 0;
   #resultsTicks = 0;
   /** Account by slot for the running match; kept when a player leaves early. */
@@ -70,17 +73,20 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
   override async onCreate(options: unknown): Promise<void> {
     const rooms = await matchMaker.query({});
     this.roomId = createRoomCode((code) => rooms.some((room) => room.roomId === code));
-    await this.setPrivate(true);
+    const { title, password, settings } = (options ?? {}) as Record<string, unknown>;
+    this.#password = cleanText(password, MATCH.passwordMaxLength);
 
     this.state.protocolVersion = PROTOCOL_VERSION;
     this.state.hostId = "";
+    this.state.title = cleanText(title, MATCH.roomTitleMaxLength);
+    this.state.hasPassword = this.#password !== "";
     this.state.tick = 0;
     this.state.countdown = 0;
     this.state.elapsed = 0;
     this.state.results = "";
     this.state.overtime = false;
     this.#setPhase("lobby");
-    this.#applySettings((options as { settings?: unknown } | null)?.settings);
+    this.#applySettings(settings);
 
     this.onMessage(ClientMessage.input, (client, payload: unknown) => {
       this.#members.get(client.sessionId)?.inputs.push(payload);
@@ -116,7 +122,10 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
 
   /** An account is optional: an unknown token or a database problem never keeps anyone from playing. */
   override async onAuth(_client: Client, options: unknown): Promise<Seat | false> {
-    const token = (options as { token?: unknown } | null)?.token;
+    const { token, password } = (options ?? {}) as Record<string, unknown>;
+    if (this.#password && cleanText(password, MATCH.passwordMaxLength) !== this.#password) {
+      throw new ServerError(ErrorCode.APPLICATION_ERROR, "wrong password");
+    }
     if (typeof token !== "string" || !ArenaRoom.store) return process.env.REQUIRE_ACCOUNT === "1" ? false : { accountId: null, title: "" };
     const account = await ArenaRoom.store.findByToken(token).catch((error: unknown) => {
       console.error("Could not look up an account:", error);
@@ -190,10 +199,20 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     const candidates = [...this.#members].filter(([, m]) => m.state.connected);
     candidates.sort(([, a], [, b]) => a.state.slot - b.state.slot);
     if (candidates[0]) this.state.hostId = candidates[0][0];
+    this.#announce();
   }
 
   #setPhase(phase: MatchPhase): void {
     this.state.phase = phase;
+    this.#announce();
+  }
+
+  /** Keeps this room's line in the list of rooms up to date. */
+  #announce(): void {
+    const { title, phase, hasPassword } = this.state;
+    const { mode, map } = this.#settings;
+    const notice: RoomNotice = { title, host: this.#members.get(this.state.hostId)?.state.name ?? "", mode, map, phase, hasPassword };
+    if (JSON.stringify(notice) !== JSON.stringify(this.metadata)) void this.setMetadata(notice);
   }
 
   #applySettings(patch: unknown): void {
@@ -202,6 +221,7 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     this.#settings = settings;
     this.maxClients = settings.maxPlayers;
     this.state.settings = JSON.stringify(settings);
+    this.#announce();
   }
 
   #changeProfile(client: Client, payload: unknown): void {
@@ -210,6 +230,7 @@ export class ArenaRoom extends Room<{ state: ArenaState }> {
     const profile = parseProfile(payload, member.state);
     member.state.name = profile.name;
     member.state.character = profile.character;
+    this.#announce();
   }
 
   #chat(client: Client, payload: unknown): void {

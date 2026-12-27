@@ -74,8 +74,7 @@ func _check_server() -> void:
 
 
 func _show_server(status: String, color: Color) -> void:
-	var address := Settings.server_url.get_slice("://", 1)
-	_server.text = "%s: %s (%s)" % [tr("title.server"), address, tr(status)]
+	_server.text = "%s: %s" % [tr("title.server"), tr(status)]
 	_server.add_theme_color_override(&"font_color", color)
 
 

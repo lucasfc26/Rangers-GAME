@@ -9,7 +9,7 @@ const WINDOW_TITLE := "RANGERS – Battle Arena"
 const TRANSLATIONS := "res://assets/UI/translations.json"
 const LOCAL_SERVER := "ws://localhost:2567"
 const STORE_SERVER := "wss://games.maselcorp.com.br/rangers"
-## A file with this name beside the game sets the address for people who never chose one.
+## A file with this name beside the game sets the address, so the server can move without a new build.
 const SERVER_FILE := "server.txt"
 ## Key in the file and property here, for everything stored as it is.
 const SAVED: Dictionary[String, StringName] = {
@@ -27,6 +27,7 @@ const PREFERENCES: Dictionary[StringName, Variant] = {
 var sandboxed := "--sandbox" in OS.get_cmdline_user_args()
 var player_name := ""
 var character := "knight"
+## The one server everyone plays on. Players cannot change it; --server= is for development and tests.
 var server_url := default_server()
 var language := ""
 var fullscreen := false
@@ -40,26 +41,17 @@ var effects_on := true
 var frame_limit := 0
 var particles := true
 var screen_shake := true
-## Address given with --server for this run only.
-var _given_server := ""
-## What the player had chosen before it.
-var _chosen_server := ""
 
 
 func _enter_tree() -> void:
 	_load_translations()
 	server_url = _packaged_server()
 	load_from_disk()
-	# Um localhost gravado antes nao pode ficar no jogo baixado da loja.
-	if not OS.has_feature("editor") and is_local_server(server_url):
-		server_url = default_server()
+	if not OS.get_environment("MASEL_LAUNCH_TOKEN").is_empty():
+		server_url = STORE_SERVER
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--server="):
-			_given_server = argument.trim_prefix("--server=")
-			_chosen_server = server_url
-			server_url = _given_server
-	if _given_server.is_empty() and not OS.get_environment("MASEL_LAUNCH_TOKEN").is_empty():
-		server_url = STORE_SERVER
+			server_url = argument.trim_prefix("--server=")
 
 
 func _ready() -> void:
@@ -72,7 +64,6 @@ func load_from_disk() -> void:
 		language = "pt_BR" if OS.get_locale_language() == "pt" else "en"
 		return
 	language = file.get_value(SECTION, "language", "en")
-	server_url = file.get_value(SECTION, "server_url", server_url)
 	for key: String in SAVED:
 		set(SAVED[key], file.get_value(SECTION, key, get(SAVED[key])))
 
@@ -82,9 +73,6 @@ func save() -> void:
 		return
 	var file := ConfigFile.new()
 	file.set_value(SECTION, "language", language)
-	var address := _chosen_server if server_url == _given_server else server_url
-	if address != _packaged_server():
-		file.set_value(SECTION, "server_url", address)
 	for key: String in SAVED:
 		file.set_value(SECTION, key, get(SAVED[key]))
 	file.save(PATH)
@@ -134,14 +122,9 @@ static func normalize_server_url(text: String) -> String:
 	return ("ws://" if ":" in url or url.is_valid_ip_address() or url == "localhost" else "wss://") + url
 
 
-## O editor fala com o servidor desta maquina. O jogo exportado entra pelo endereco da loja.
+## The editor talks to the development server on this computer, the exported game to the official one.
 static func default_server() -> String:
 	return LOCAL_SERVER if OS.has_feature("editor") else STORE_SERVER
-
-
-static func is_local_server(url: String) -> bool:
-	var host := url.get_slice("://", 1).get_slice("/", 0).get_slice(":", 0)
-	return host == "localhost" or host == "127.0.0.1"
 
 
 func _load_translations() -> void:
