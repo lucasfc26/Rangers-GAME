@@ -41,6 +41,6 @@ Characters animate idle, walk, run, take-off, both jumps, falling, landing, crou
 
 ## Sound
 
-All effects and music are synthesized by `node tools/make-audio.mjs` into `client/godot/assets/audio`. Edit `tools/audio/effects.mjs` or `music.mjs` and run it again; the output is repeatable.
+All effects and music are synthesized by `node tools/make-audio.mjs` into `client/godot/assets/audio`. Edit `tools/audio/effects.mjs`, `music.mjs` or `fight.mjs` and run it again; the output is repeatable.
 
-Music is three layers of the same 16 bars in D minor, always playing in step and faded by `SoundDirector`: calm (menu, opening), combat (after 15 seconds or the first elimination), drama (final two, overtime or the collapse stage). Victory and defeat have their own short themes. Music, effects and interface have separate volumes.
+Menus and the countdown play a calm lute and flute in D minor at 126 beats per minute (`music.mjs`). The fight has its own frantic, cheerful tune at 176 (`fight.mjs`): fiddle and xylophone over punk drums, a bouncing bass and off-beat horns. It starts on its first beat when the match does. A second layer of the same length joins for the last two standing, overtime and the collapse stage, and `SoundDirector` plays both 7% faster. Victory and defeat have their own short themes. An overall volume sits above those of music, effects and interface.

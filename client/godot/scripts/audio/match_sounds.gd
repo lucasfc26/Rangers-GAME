@@ -2,7 +2,6 @@ class_name MatchSounds
 extends RefCounted
 ## Which sound belongs to which match event, and how tense the music should be.
 
-const COMBAT_AFTER := 15.0
 const SIMPLE: Dictionary[String, String] = {
 	"shot": "arrow_shot", "block": "block", "returned": "returned", "shatter": "shatter", "crate_warning": "crate_warning",
 	"crate_land": "crate_land", "crate_open": "crate_open", "crack": "crack", "break": "collapse", "quake": "quake",
@@ -44,4 +43,4 @@ static func mood_for(state: ArenaState, teams: bool) -> SoundDirector.Mood:
 	var fighters: int = state.players.values().filter(func(p: ArenaState.PlayerState) -> bool: return p.inMatch).size()
 	if state.overtime or state.stage == 2 or (standing <= 2 and not teams and fighters > 2):
 		return SoundDirector.Mood.DRAMA
-	return SoundDirector.Mood.COMBAT if state.elapsed >= COMBAT_AFTER or standing < fighters else SoundDirector.Mood.CALM
+	return SoundDirector.Mood.COMBAT

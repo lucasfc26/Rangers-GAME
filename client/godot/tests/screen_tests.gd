@@ -47,7 +47,9 @@ func _run() -> void:
 	await _until("readiness", func() -> bool: return Net.state().players[_friend.session_id()].ready)
 	lobby._act()
 	await _choose_map()
+	_check(Sound.mood() == SoundDirector.Mood.CALM, "the menus play the calm music")
 	await _load_match()
+	await _until("the fight music", func() -> bool: return Sound.mood() == SoundDirector.Mood.COMBAT and Sound._fight.playing)
 	await _lose()
 	await _until("the results", func() -> bool: return Net.state().phase == "results")
 	var mine := await Account.fetch_mine()
@@ -58,6 +60,7 @@ func _run() -> void:
 
 	Net.send_start()
 	await _load_match()
+	await _until("the fight music again", func() -> bool: return Sound.mood() == SoundDirector.Mood.COMBAT and Sound._fight.playing)
 	await _walk("the rematch")
 	_friend.leave()
 	await _until("the results of the rematch", func() -> bool: return Net.state().phase == "results")
