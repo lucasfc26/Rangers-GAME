@@ -5,6 +5,8 @@ extends RefCounted
 
 ## The local player as the shared arrow rules see them. `body` is the predicted one.
 var me: Combatant
+## A special weapon takes the place of the arrow: the attack button aims it and release throws it.
+var aiming_throw := false
 
 var _config: ArrowConfig
 ## Runs the shared rules on arrows mirrored from the server; index = arrow id.
@@ -12,6 +14,9 @@ var _mirror: ArenaSimulation
 var _tracks: Array[SnapshotTrack] = []
 var _my_shot := -1
 var _my_shot_seq := 0
+## Input that threw the special weapon; until the server has seen it, the hands count as free.
+var _throw_seq := 0
+var _was_attacking := false
 ## While the interpolated past still shows an arrow that already landed here, show the present.
 var _live_until: Array[float] = []
 
@@ -36,6 +41,10 @@ func arrow(id: int) -> ArenaArrow:
 	return _mirror.arrows[id]
 
 
+func has_weapon() -> bool:
+	return me.hands_full
+
+
 func charge() -> float:
 	return float(me.charge_ticks) / _config.max_charge_ticks
 
@@ -50,10 +59,11 @@ func launch_point() -> Vector2:
 
 ## Call after predicting movement for the same input. Returns true when the player fires.
 func step(buttons: int, seq: int) -> bool:
+	_step_throw(buttons, seq)
 	if _my_shot >= 0:
 		_mirror.step_arrow(_mirror.arrows[_my_shot])
 	var held := _mirror.arrow_held_by(me.id)
-	if held == null or not me.body.alive:
+	if held == null or me.hands_full or not me.body.alive:
 		me.charge_ticks = 0
 	elif buttons & PlayerButtons.ATTACK:
 		me.charge_ticks = mini(me.charge_ticks + 1, _config.max_charge_ticks)
@@ -66,7 +76,19 @@ func step(buttons: int, seq: int) -> bool:
 	return false
 
 
+## Same rule as the server's WeaponSystem: only a new press aims.
+func _step_throw(buttons: int, seq: int) -> void:
+	var attacking := buttons & (PlayerButtons.ATTACK | PlayerButtons.THROW) != 0
+	var was_aiming := aiming_throw
+	aiming_throw = me.hands_full and me.body.alive and attacking and (was_aiming or not _was_attacking)
+	_was_attacking = attacking
+	if was_aiming and not attacking and me.hands_full and me.body.alive:
+		_throw_seq = seq
+		me.hands_full = false
+
+
 func receive(state: ArenaState, my_state: ArenaState.PlayerState, pending: PackedInt32Array) -> void:
+	me.hands_full = my_state.weapon > 0 and my_state.lastInputSeq >= _throw_seq
 	var time: float = state.tick * SnapshotClock.TICK
 	while _mirror.arrows.size() < state.arrows.size():
 		_mirror.add_arrow(Vector2.ZERO)
@@ -86,7 +108,7 @@ func receive(state: ArenaState, my_state: ArenaState.PlayerState, pending: Packe
 		remote.write_to(_mirror.arrows[id])
 
 	# The server may have seen the arrow in hand earlier or later than this client did.
-	if my_state.alive and is_armed():
+	if my_state.alive and is_armed() and not me.hands_full:
 		me.charge_ticks = my_state.chargeTicks
 		for buttons: int in pending:
 			me.charge_ticks = mini(me.charge_ticks + 1, _config.max_charge_ticks) if buttons & PlayerButtons.ATTACK else 0

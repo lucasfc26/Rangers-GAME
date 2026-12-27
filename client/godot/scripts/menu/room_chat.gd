@@ -4,6 +4,9 @@ extends PanelContainer
 
 const MAX_LINES := 60
 
+## Translation key of the first line.
+var greeting := "lobby.share"
+
 var _lines := RichTextLabel.new()
 var _edit := LineEdit.new()
 
@@ -43,7 +46,7 @@ func _ready() -> void:
 	send.custom_minimum_size = Vector2(38, 36)
 	bar.add_child(send)
 	Net.chat_received.connect(_on_line)
-	add_system(tr("lobby.share"))
+	add_system(tr(greeting))
 
 
 func _submit() -> void:

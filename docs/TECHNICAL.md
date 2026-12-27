@@ -36,6 +36,7 @@ Godot's physics engine is not used for gameplay.
 Per tick: derive the jump press from the previous button mask, resolve crouch, accelerate, resolve jump / double jump / drop-through, integrate, sweep X, sweep Y, update grounded state and jump count, check the elimination line.
 
 - Collision is a swept box against integer rectangles, one axis at a time. Contacts are exact and fast bodies cannot tunnel.
+- Platforms stop a body only from above. A solid one also has sides, but only for feet beside it, so nobody is caught inside while jumping through.
 - Velocity is averaged over the tick, so jump height is v²/2g at any tick rate.
 - Jump presses are derived from held buttons on the server, so a client cannot claim extra jumps.
 
@@ -67,7 +68,7 @@ Totals, records per character and achievements are not stored: `player-summary.t
 - `scripts/network`, `scripts/match`: connection, prediction, interpolation and the online match.
 - `scripts/menu`, `scripts/audio`, `scripts/app`: screens, sound, settings.
 - `scripts/prototype`: offline practice.
-- Screens: title → main menu → list of rooms → lobby → loading → match. Leaving a room goes back to the list. `Page` is the framed full-screen page the menu opens over itself. `MatchLoader` loads the match in the background.
+- Screens: title → main menu → list of rooms → lobby → arenas (`MapSelect`) → loading → match. Leaving a room goes back to the list. `Page` is the framed full-screen page the menu opens over itself. `MatchLoader` loads the match in the background.
 - `scripts/arena`, `characters`, `weapons`, `effects`, `ui`: presentation only. They read state and never change it, apart from the HUD's rule switches.
 
 Rendering interpolates between the last two ticks, so motion is smooth above 60 FPS.

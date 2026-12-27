@@ -6,7 +6,7 @@ import {
   type MovementRules,
 } from "@arrow-chaos/shared";
 import type { PlayerBody } from "../entities/player-body.ts";
-import { overlapsSolid, standsOnlyOnOneWay, sweepX, sweepY } from "../physics/sweep.ts";
+import { hasPlatformBelow, sweepX, sweepY } from "../physics/sweep.ts";
 
 /** Bitmask describing what happened during one step. Mirrored by movement_simulation.gd. */
 export const MovementEvent = { jumped: 1, doubleJumped: 2, landed: 4, eliminated: 8 } as const;
@@ -33,20 +33,24 @@ export function stepMovement(
 
   const dt = 1 / config.tickRate;
   const halfWidth = config.hitbox.width / 2;
-  const { standHeight, crouchHeight } = config.hitbox;
   const held = (button: number): boolean => (input.buttons & button) !== 0;
   const jumpPressed = held(Button.jump) && (body.previousButtons & Button.jump) === 0;
+  const crouchPressed = held(Button.crouch) && (body.previousButtons & Button.crouch) === 0;
   const wasGrounded = body.grounded;
   let events = 0;
 
   body.aim = input.aim;
   body.previousButtons = input.buttons;
 
-  // Crouch: only starts on the ground, and persists while there is no headroom to stand.
-  body.crouching =
-    (held(Button.crouch) && wasGrounded) ||
-    (body.crouching && overlapsSolid(map.platforms, body.x, body.y, halfWidth, standHeight));
-  const height = body.crouching ? crouchHeight : standHeight;
+  if (jumpPressed) body.jumpBufferTicks = config.jumpBufferTicks;
+
+  // Pressing down drops to the platform below. With nothing below it only crouches, so nobody falls
+  // out of the arena by accident. Whoever already holds it, after landing, adds a jump.
+  const dropping =
+    wasGrounded &&
+    (crouchPressed || (held(Button.crouch) && body.jumpBufferTicks > 0)) &&
+    hasPlatformBelow(map.platforms, body.x, body.y, halfWidth);
+  body.crouching = held(Button.crouch) && wasGrounded && !dropping;
 
   // Horizontal velocity.
   const direction = (held(Button.right) ? 1 : 0) - (held(Button.left) ? 1 : 0);
@@ -58,21 +62,14 @@ export function stepMovement(
   const push = rules.wind * (wasGrounded ? (body.crouching ? 0 : 0.4) : 1);
   body.vx = moveToward(body.vx, direction * speed + push, acceleration * dt);
 
-  // Jumping, double jumping and dropping through one-way platforms.
-  if (jumpPressed) body.jumpBufferTicks = config.jumpBufferTicks;
-  let dropping = false;
-  if (body.jumpBufferTicks > 0) {
+  // Jumping, double jumping and dropping.
+  if (dropping) {
+    body.jumpsUsed = 1;
+    body.coyoteTicks = 0;
+    body.jumpBufferTicks = 0;
+  } else if (body.jumpBufferTicks > 0) {
     const maxJumps = rules.doubleJump ? 2 : 1;
-    if (
-      wasGrounded &&
-      held(Button.crouch) &&
-      standsOnlyOnOneWay(map.platforms, body.x, body.y, halfWidth)
-    ) {
-      dropping = true;
-      body.jumpsUsed = 1;
-      body.coyoteTicks = 0;
-      body.jumpBufferTicks = 0;
-    } else if (wasGrounded || body.coyoteTicks > 0) {
+    if (wasGrounded || body.coyoteTicks > 0) {
       body.vy = -config.jumpVelocity;
       body.jumpsUsed = 1;
       body.coyoteTicks = 0;
@@ -93,14 +90,14 @@ export function stepMovement(
   const dy = ((body.vy + nextVy) / 2) * dt;
   body.vy = nextVy;
 
-  const sweptX = sweepX(map.platforms, body.x, body.y, halfWidth, height, body.vx * dt);
+  const sweptX = sweepX(map.platforms, body.x, body.y, halfWidth, body.vx * dt);
   const x = Math.min(Math.max(sweptX, halfWidth), map.width - halfWidth);
   if (x !== body.x + body.vx * dt) body.vx = 0;
   body.x = x;
 
-  const vertical = sweepY(map.platforms, body.x, body.y, halfWidth, height, dy, dropping);
+  const vertical = sweepY(map.platforms, body.x, body.y, halfWidth, dy, dropping);
   body.y = vertical.y;
-  if (vertical.landed || vertical.bumpedHead) body.vy = 0;
+  if (vertical.landed) body.vy = 0;
   body.grounded = vertical.landed;
 
   if (body.grounded) {

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.0 – 2026-12-27
+
+- New screen after the characters: the host chooses the arena from its illustrations. Everyone sees the choice at once and can still talk. The arena is no longer in the match rules. A rematch stays in the same arena.
+- A special weapon takes the arrow's place while it is held: in the hand, in the player's panel and on the same button. Hold to aim, release to throw; the arrow comes back afterwards. The right mouse button and F still work.
+- Down drops through any platform to the one below. Nothing overhead stops a jump any more: every platform can be jumped through from below. The sides of solid blocks still stop you at foot level.
+- Overall volume, above music, effects and interface.
+- Fixed: after a rematch characters shook in place and could not move. The server kept counting inputs from the match before.
+- `npm run test:weapons` plays with special weapons over a real connection. New pictures are imported before tests and builds even when no script changed.
+- Protocol 11: the server has to be updated before the new game.
+
 ## 1.5.0 – 2026-12-26
 
 - Online rooms: Play opens a list of every open room, with arena, mode, host and players. Enter one, watch a match, use Quick join, or create a room with a name and an optional password. Codes still work.

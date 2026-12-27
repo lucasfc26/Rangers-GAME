@@ -74,7 +74,7 @@ func _on_state_changed() -> void:
 	var me := Net.me()
 	if state == null or me == null:
 		return
-	if state.phase == "lobby":
+	if state.phase in ["lobby", "maps"]:
 		Scenes.open(self, Scenes.LOBBY)
 		return
 	if state.phase == "loading":
@@ -178,7 +178,9 @@ func _process(delta: float) -> void:
 			look.body = predictor.body
 			look.armed = arrows.is_armed()
 			look.charge = arrows.charge()
-			look.aiming_throw = _is_aiming_throw(me)
+			look.aiming_throw = arrows.aiming_throw
+			if not arrows.has_weapon():
+				look.weapon = -1
 			view.show_at(predictor.visual_feet(Engine.get_physics_interpolation_fraction(), delta), look, delta)
 		else:
 			var past := view.track.at(render_time)
@@ -191,16 +193,13 @@ func _process(delta: float) -> void:
 	_items.show_at(
 		render_time, predictor.body.feet() + Vector2(0, -28) if can_act else Vector2.INF, me.weapon == 0, delta
 	)
-	_throw_preview.visible = can_act and _is_aiming_throw(me)
+	_throw_preview.visible = can_act and arrows.aiming_throw and me.weapon > 0
 	if _throw_preview.visible:
 		var from := predictor.body.feet() + Vector2(0, -34)
 		_throw_preview.show_shot(ItemsView.preview(_map, int(me.weapon) - 1, from, predictor.body.aim))
 	_world.position = _hazards.shake_offset()
+	_hud.show_throw_hint(can_act and arrows.has_weapon())
 	_hud.show_latency(Net.rtt_ms)
-
-
-func _is_aiming_throw(me: ArenaState.PlayerState) -> bool:
-	return me.weapon > 0 and predictor.body.previous_buttons & PlayerButtons.THROW != 0
 
 
 func _on_events(tick: int, events: Array) -> void:

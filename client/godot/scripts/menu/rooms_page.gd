@@ -164,7 +164,7 @@ func _enter(room: Dictionary) -> void:
 func _enter_quickly() -> void:
 	await refresh()
 	for room: Dictionary in _rooms:
-		if room["open"] and room["phase"] == "lobby" and not room["hasPassword"]:
+		if room["open"] and room["phase"] in ["lobby", "maps"] and not room["hasPassword"]:
 			_join(room["code"])
 			return
 	_create("", "")

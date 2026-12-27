@@ -24,14 +24,13 @@ In the game: click to start, Play, then enter a room from the list or create one
 |---|---|---|
 | Move | A / D or arrows | Left stick or D-pad |
 | Jump, double jump | W / Space / Up | A |
-| Crouch, brace against wind | S / Down | Stick or D-pad down |
-| Drop through wood | Crouch + jump | Crouch + jump |
+| Drop to the platform below; crouch if there is none | S / Down | Stick or D-pad down |
 | Sprint (if enabled) | Shift | Left shoulder |
 | Aim | Mouse | Right stick |
 | Draw the bow, release to shoot | Left mouse button | Right trigger |
 | Collect an arrow | Touch it | Touch it |
 | Collect a weapon, open a crate | E | X |
-| Aim and throw the special weapon | Right mouse button or F | Left trigger or right shoulder |
+| Aim and throw the special weapon | Left mouse button (also right, or F) | Right trigger (also left, or right shoulder) |
 | Drop the special weapon | Q | B |
 | Taunt | T | Y |
 | Menu, fullscreen | Esc, F11 | Start, – |

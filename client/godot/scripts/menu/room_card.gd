@@ -10,7 +10,7 @@ var button: Button
 
 
 func _init(room: Dictionary) -> void:
-	var waiting: bool = room["phase"] in ["lobby", "results"]
+	var waiting: bool = room["phase"] in ["lobby", "maps", "results"]
 	add_theme_stylebox_override(&"panel", UiKit.box(Color("fdf6e6") if room["open"] else UiKit.SAND, UiKit.SAND_DARK, 12, 3, 9))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 16)
@@ -67,10 +67,6 @@ func _line(text: String) -> Label:
 
 
 func _thumbnail(map_id: String) -> Control:
-	var path := ""
-	if map_id in GameData.map_ids():
-		path = "res://assets/environments/%s/scene.webp" % GameData.arena_map(map_id).theme
-	var texture: Texture2D = load(path if ResourceLoader.exists(path) else ArtBox.FOLDER + "backdrop.png")
-	var result := UiKit.picture(texture, THUMBNAIL)
+	var result := UiKit.picture(MapCard.picture_of(map_id), THUMBNAIL)
 	result.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	return result

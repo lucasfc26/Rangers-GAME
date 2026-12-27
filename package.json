@@ -1,6 +1,6 @@
 {
   "name": "arrow-chaos",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -23,6 +23,7 @@
     "test:online": "node tools/online.mjs --strict --headless res://tests/online_tests.tscn",
     "test:screens": "node tools/online.mjs --strict --headless res://tests/screen_tests.tscn",
     "test:platform": "node tools/online.mjs --strict --headless --platform res://tests/platform_tests.tscn",
+    "test:weapons": "node tools/online.mjs --strict --headless --staged res://tests/weapon_tests.tscn",
     "build:windows": "node tools/build-windows.mjs",
     "typecheck": "tsc --noEmit"
   },

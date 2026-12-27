@@ -18,8 +18,9 @@ export interface Fighter extends MatchEntrant {
   /** Who hurt them last, so knocking someone off the arena counts. */
   lastHitBy: number;
   lastHitAt: number;
-  /** The throw button is down: the weapon leaves on release. */
+  /** The attack button is held with a weapon in hand: the weapon leaves on release. */
   aimingThrow: boolean;
+  holdingAttack: boolean;
   holdingDiscard: boolean;
   throwCooldown: number;
   eliminations: number;
@@ -38,6 +39,7 @@ export function createFighter(entrant: MatchEntrant, combatant: Combatant, lives
     lastHitBy: -1,
     lastHitAt: -Infinity,
     aimingThrow: false,
+    holdingAttack: false,
     holdingDiscard: false,
     throwCooldown: 0,
     eliminations: 0,

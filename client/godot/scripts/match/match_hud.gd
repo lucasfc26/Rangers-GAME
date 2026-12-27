@@ -15,6 +15,7 @@ var _center: Label
 var _notice: Label
 var _clock: Label
 var _latency: Label
+var _throw_hint: Label
 var _warning := HazardBanner.new()
 var _menu: Control
 var _results := ResultsPanel.new()
@@ -40,6 +41,9 @@ func _ready() -> void:
 	_clock = _banner(38, 6)
 	_center = _banner(130, 250, UiKit.GOLD)
 	_notice = _banner(28, 84)
+	_throw_hint = _banner(24, 846, UiKit.GOLD)
+	_throw_hint.text = tr("match.throw_hint")
+	_throw_hint.hide()
 	_latency = UiKit.banner("", 15)
 	_latency.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_latency.position = Vector2(1500, 872)
@@ -141,6 +145,11 @@ func warn(kind: String) -> void:
 
 func announce_stage(stage: int) -> void:
 	announce(tr("stage.%d" % stage), 2.2)
+
+
+## How to use the weapon in hand, in place of the arrow.
+func show_throw_hint(shown: bool) -> void:
+	_throw_hint.visible = shown
 
 
 func show_latency(rtt_ms: float) -> void:

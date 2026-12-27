@@ -155,7 +155,7 @@ export class ArenaSimulation {
     if (pressed & Button.interact) player.pickupBufferTicks = this.#arrow.pickupBufferTicks;
     else if (player.pickupBufferTicks > 0) player.pickupBufferTicks -= 1;
 
-    if (!arrow) player.chargeTicks = 0;
+    if (!arrow || player.handsFull) player.chargeTicks = 0;
     else if (input.buttons & Button.attack) {
       player.chargeTicks = Math.min(player.chargeTicks + 1, this.#arrow.maxChargeTicks);
     } else if (player.chargeTicks > 0) {

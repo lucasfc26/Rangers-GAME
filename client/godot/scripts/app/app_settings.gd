@@ -13,13 +13,14 @@ const STORE_SERVER := "wss://games.maselcorp.com.br/rangers"
 const SERVER_FILE := "server.txt"
 ## Key in the file and property here, for everything stored as it is.
 const SAVED: Dictionary[String, StringName] = {
-	"name": &"player_name", "character": &"character", "fullscreen": &"fullscreen", "music_volume": &"music_volume",
+	"name": &"player_name", "character": &"character", "fullscreen": &"fullscreen",
+	"master_volume": &"master_volume", "music_volume": &"music_volume",
 	"effects_volume": &"effects_volume", "interface_volume": &"interface_volume", "music_on": &"music_on",
 	"effects_on": &"effects_on", "frame_limit": &"frame_limit", "particles": &"particles", "screen_shake": &"screen_shake",
 }
 ## What "Restore defaults" brings back: sound and graphics, not who you are or where you play.
 const PREFERENCES: Dictionary[StringName, Variant] = {
-	&"music_volume": 0.6, &"effects_volume": 0.8, &"interface_volume": 0.7, &"music_on": true, &"effects_on": true,
+	&"master_volume": 1.0, &"music_volume": 0.6, &"effects_volume": 0.8, &"interface_volume": 0.7, &"music_on": true, &"effects_on": true,
 	&"fullscreen": false, &"frame_limit": 0, &"particles": true, &"screen_shake": true,
 }
 
@@ -31,7 +32,8 @@ var character := "knight"
 var server_url := default_server()
 var language := ""
 var fullscreen := false
-## 0 to 1.
+## 0 to 1. The master volume applies on top of the others.
+var master_volume := 1.0
 var music_volume := 0.6
 var effects_volume := 0.8
 var interface_volume := 0.7

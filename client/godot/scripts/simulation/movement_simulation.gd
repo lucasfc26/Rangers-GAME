@@ -17,7 +17,6 @@ var _rules: MovementRules
 # Results of the latest _sweep_y call.
 var _swept_y: float
 var _swept_landed: bool
-var _swept_bumped_head: bool
 
 
 func _init(map: ArenaMap, config: MovementConfig, rules: MovementRules) -> void:
@@ -38,18 +37,24 @@ func step(body: PlayerBody, buttons: int, aim: float) -> int:
 		(buttons & PlayerButtons.JUMP) != 0
 		and (body.previous_buttons & PlayerButtons.JUMP) == 0
 	)
+	var crouch_pressed := crouch_held and (body.previous_buttons & PlayerButtons.CROUCH) == 0
 	var was_grounded := body.grounded
 	var events := 0
 
 	body.aim = aim
 	body.previous_buttons = buttons
 
-	# Crouch: only starts on the ground, and persists while there is no headroom to stand.
-	body.crouching = (
-		(crouch_held and was_grounded)
-		or (body.crouching and _overlaps_solid(body.x, body.y, half_width, _config.stand_height))
+	if jump_pressed:
+		body.jump_buffer_ticks = _config.jump_buffer_ticks
+
+	# Pressing down drops to the platform below. With nothing below it only crouches, so nobody falls
+	# out of the arena by accident. Whoever already holds it, after landing, adds a jump.
+	var dropping := (
+		was_grounded
+		and (crouch_pressed or (crouch_held and body.jump_buffer_ticks > 0))
+		and _has_platform_below(body.x, body.y, half_width)
 	)
-	var height := _config.crouch_height if body.crouching else _config.stand_height
+	body.crouching = crouch_held and was_grounded and not dropping
 
 	# Horizontal velocity.
 	var direction := 0.0
@@ -67,18 +72,14 @@ func step(body: PlayerBody, buttons: int, aim: float) -> int:
 	var push := _rules.wind * ((0.0 if body.crouching else 0.4) if was_grounded else 1.0)
 	body.vx = _move_toward(body.vx, direction * speed + push, acceleration * dt)
 
-	# Jumping, double jumping and dropping through one-way platforms.
-	if jump_pressed:
-		body.jump_buffer_ticks = _config.jump_buffer_ticks
-	var dropping := false
-	if body.jump_buffer_ticks > 0:
+	# Jumping, double jumping and dropping.
+	if dropping:
+		body.jumps_used = 1
+		body.coyote_ticks = 0
+		body.jump_buffer_ticks = 0
+	elif body.jump_buffer_ticks > 0:
 		var max_jumps := 2 if _rules.double_jump else 1
-		if was_grounded and crouch_held and _stands_only_on_one_way(body.x, body.y, half_width):
-			dropping = true
-			body.jumps_used = 1
-			body.coyote_ticks = 0
-			body.jump_buffer_ticks = 0
-		elif was_grounded or body.coyote_ticks > 0:
+		if was_grounded or body.coyote_ticks > 0:
 			body.vy = -_config.jump_velocity
 			body.jumps_used = 1
 			body.coyote_ticks = 0
@@ -97,15 +98,15 @@ func step(body: PlayerBody, buttons: int, aim: float) -> int:
 	var dy := ((body.vy + next_vy) / 2.0) * dt
 	body.vy = next_vy
 
-	var swept_x := _sweep_x(body.x, body.y, half_width, height, body.vx * dt)
+	var swept_x := _sweep_x(body.x, body.y, half_width, body.vx * dt)
 	var x := minf(maxf(swept_x, half_width), _map.width - half_width)
 	if x != body.x + body.vx * dt:
 		body.vx = 0.0
 	body.x = x
 
-	_sweep_y(body.x, body.y, half_width, height, dy, dropping)
+	_sweep_y(body.x, body.y, half_width, dy, dropping)
 	body.y = _swept_y
-	if _swept_landed or _swept_bumped_head:
+	if _swept_landed:
 		body.vy = 0.0
 	body.grounded = _swept_landed
 
@@ -139,14 +140,11 @@ static func _spans_x(p: ArenaMap.Platform, left: float, right: float) -> bool:
 	return right > p.x and left < p.x + p.w
 
 
-static func _spans_y(p: ArenaMap.Platform, top: float, bottom: float) -> bool:
-	return bottom > p.y and top < p.y + p.h
-
-
-func _sweep_x(x: float, y: float, half_width: float, height: float, dx: float) -> float:
+## Only what stands in the way of the feet is a wall: nothing ever stops a head.
+func _sweep_x(x: float, y: float, half_width: float, dx: float) -> float:
 	var target := x + dx
 	for p: ArenaMap.Platform in _map.platforms:
-		if not p.solid or not _spans_y(p, y - height, y):
+		if not p.solid or y <= p.y or y > p.y + p.h:
 			continue
 		if dx > 0.0 and x + half_width <= p.x and target + half_width > p.x:
 			target = p.x - half_width
@@ -155,45 +153,21 @@ func _sweep_x(x: float, y: float, half_width: float, height: float, dx: float) -
 	return target
 
 
-func _sweep_y(
-	x: float, y: float, half_width: float, height: float, dy: float, ignore_one_way: bool
-) -> void:
+## Every platform is passed from below and holds from above, unless `dropping`.
+func _sweep_y(x: float, y: float, half_width: float, dy: float, dropping: bool) -> void:
 	_swept_y = y + dy
 	_swept_landed = false
-	_swept_bumped_head = false
+	if dy < 0.0 or dropping:
+		return
 	for p: ArenaMap.Platform in _map.platforms:
-		if not _spans_x(p, x - half_width, x + half_width):
-			continue
-		if dy >= 0.0:
-			if not p.solid and ignore_one_way:
-				continue
-			if y <= p.y and _swept_y >= p.y:
-				_swept_y = p.y
-				_swept_landed = true
-		elif p.solid:
-			var underside := p.y + p.h
-			if y - height >= underside and _swept_y - height < underside:
-				_swept_y = underside + height
-				_swept_bumped_head = true
+		if y <= p.y and _swept_y >= p.y and _spans_x(p, x - half_width, x + half_width):
+			_swept_y = p.y
+			_swept_landed = true
 
 
-func _overlaps_solid(x: float, y: float, half_width: float, height: float) -> bool:
+## True when something further down would catch a character who drops from here.
+func _has_platform_below(x: float, y: float, half_width: float) -> bool:
 	for p: ArenaMap.Platform in _map.platforms:
-		if (
-			p.solid
-			and _spans_x(p, x - half_width, x + half_width)
-			and _spans_y(p, y - height, y)
-		):
+		if p.y > y and _spans_x(p, x - half_width, x + half_width):
 			return true
 	return false
-
-
-func _stands_only_on_one_way(x: float, y: float, half_width: float) -> bool:
-	var one_way := false
-	for p: ArenaMap.Platform in _map.platforms:
-		if p.y != y or not _spans_x(p, x - half_width, x + half_width):
-			continue
-		if p.solid:
-			return false
-		one_way = true
-	return one_way

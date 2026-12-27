@@ -1,6 +1,6 @@
 class_name Lobby
 extends Control
-## The room: choose a character, see who is here, talk, set the rules and start.
+## The room: choose a character, see who is here, talk and set the rules. Next comes MapSelect.
 
 const LEFT := Rect2(62, 176, 718, 694)
 const RIGHT := Rect2(819, 176, 719, 494)
@@ -152,7 +152,7 @@ func _refresh() -> void:
 	if state == null or me == null:
 		return
 	if state.phase != "lobby":
-		Scenes.open(self, Scenes.LOADING)
+		Scenes.open(self, Scenes.MAP_SELECT if state.phase == "maps" else Scenes.LOADING)
 		return
 	var by_slot := {}
 	for id: String in state.players:
@@ -179,7 +179,7 @@ func _refresh() -> void:
 		_rules.show_settings(settings, _shown_editable)
 		_mode.text = tr("mode.%s" % settings["mode"])
 		var lives := 1 if settings["mode"] == "sudden_death" else int(settings["lives"])
-		_summary.text = tr("lobby.summary") % [tr("map.%s" % settings["map"]), int(settings["durationMinutes"]), lives]
+		_summary.text = tr("lobby.summary") % [int(settings["durationMinutes"]), lives]
 		_characters.mark(me.character)
 		_info.show_character(me.character)
 

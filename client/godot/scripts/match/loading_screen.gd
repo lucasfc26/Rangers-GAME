@@ -173,7 +173,7 @@ func _follow(percent: int) -> void:
 		if _percents.has(int(player.slot)):
 			var known: int = percent if player == Net.me() else int(player.loading)
 			_percents[int(player.slot)].text = "%d%%" % known
-	if state.phase == "lobby":
+	if state.phase in ["lobby", "maps"]:
 		_open(Scenes.LOBBY)
 	elif state.phase != "loading" and percent == 100:
 		_open(Scenes.MATCH)

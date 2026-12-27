@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Button, defaultSettings, MATCH, MOVEMENT, type MatchResults, type MatchSettings, PROTOCOL_VERSION } from "@arrow-chaos/shared";
-import { me, type Session, startMatch, until, useServer } from "./room-harness.ts";
+import { begin, me, type Session, startMatch, until, useServer } from "./room-harness.ts";
 
 const { client, create, join } = useServer(26567);
 const settingsOf = (room: Session): MatchSettings => JSON.parse(room.state.settings);
@@ -76,9 +76,47 @@ test("a match needs two players, everyone ready and the host's start", async () 
   guest.send("start");
   await new Promise((resolve) => setTimeout(resolve, 100));
   assert.equal(host.state.phase, "lobby");
-  host.send("start");
+  await begin(host);
   await until("the countdown", () => host.state.phase === "countdown");
   await leaveAll(host, guest);
+});
+
+test("after the characters the host chooses the arena while everyone watches", async () => {
+  const host = await create({ map: "skyfall", lives: 3 });
+  const guest = await join(host.roomId);
+  const third = await join(host.roomId);
+  const lines: string[] = [];
+  host.onMessage("chat", (line: { text: string }) => lines.push(line.text));
+  for (const room of [guest, third]) room.send("ready", true);
+  await until("readiness", () => [guest, third].every((room) => host.state.players.get(room.sessionId)?.ready === true));
+  host.send("start");
+  await until("the choice of the arena", () => guest.state.phase === "maps");
+  guest.send("settings", { map: "wildwood" });
+  guest.send("start");
+  guest.send("chat", "castle!");
+  host.send("settings", { map: "castle_ruins", lives: 9 });
+  await until("the choice on the guest's screen", () => settingsOf(guest).map === "castle_ruins" && lines.length === 1);
+  assert.equal(settingsOf(guest).lives, 3, "the other rules stay as agreed in the room");
+  assert.equal(guest.state.phase, "maps");
+
+  host.send("lobby");
+  await until("the room again", () => guest.state.phase === "lobby");
+  await begin(host);
+  await until("the match", () => guest.state.phase === "loading");
+  assert.equal(settingsOf(guest).map, "castle_ruins");
+  await leaveAll(host, guest, third);
+});
+
+test("the choice of the arena is over when too few people are left", async () => {
+  const host = await create();
+  const guest = await join(host.roomId);
+  guest.send("ready", true);
+  await until("readiness", () => host.state.players.get(guest.sessionId)?.ready === true);
+  host.send("start");
+  await until("the choice of the arena", () => host.state.phase === "maps");
+  await guest.leave();
+  await until("the room again", () => host.state.phase === "lobby");
+  await host.leave();
 });
 
 test("a full round: countdown, authoritative movement, a fall, results, rematch and lobby", async () => {
@@ -87,7 +125,7 @@ test("a full round: countdown, authoritative movement, a fall, results, rematch 
   const releaseEarly = hold(guest, Button.right);
   guest.send("ready", true);
   await until("readiness", () => host.state.players.get(guest.sessionId)?.ready === true);
-  host.send("start");
+  await begin(host);
   await until("the countdown", () => host.state.phase === "countdown");
   const seen = () => host.state.players.get(guest.sessionId)!;
   const spawnX = seen().x;
@@ -203,7 +241,8 @@ test("the countdown waits until everyone has loaded, but not for someone who nev
   for (const [guestLoads, ticks] of [[true, 0], [false, 40]] as const) {
     guest.send("ready", true);
     await until("readiness", () => host.state.phase === "results" || host.state.players.get(guest.sessionId)?.ready === true);
-    host.send("start");
+    if (host.state.phase === "lobby") await begin(host);
+    else host.send("start");
     await until("loading", () => host.state.phase === "loading" && guest.state.phase === "loading");
     const start = host.state.tick;
     host.send("loading", 100);

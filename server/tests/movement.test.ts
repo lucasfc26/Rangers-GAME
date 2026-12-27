@@ -157,36 +157,44 @@ describe("collision", () => {
     assert.equal(body.vx, 0);
   });
 
-  test("solid ceilings stop a jump", () => {
-    const ceiling: Platform = { id: "c", x: 400, y: 480, w: 200, h: 20, kind: "solid", material: "stone" };
-    const body = createPlayerBody({ x: 500, y: 600 });
-    const map = arena(FLOOR, ceiling);
-    run(body, map, SINGLE, 1, Button.jump);
-    let peak = 600;
-    for (let i = 0; i < 60; i++) {
-      run(body, map, SINGLE, 1, 0);
-      peak = Math.min(peak, body.y);
+  const plate = (kind: Platform["kind"], y = 520): Platform => ({ id: `p${y}`, x: 400, y, w: 200, h: 24, kind, material: "wood" });
+
+  test("every platform is passed from below and holds from above", () => {
+    for (const kind of ["solid", "oneway"] as const) {
+      const body = createPlayerBody({ x: 500, y: 600 });
+      const map = arena(FLOOR, plate(kind));
+      run(body, map, SINGLE, 1, Button.jump);
+      run(body, map, SINGLE, 80, 0);
+      assert.equal(body.y, 520);
     }
-    assert.equal(peak, 500 + 56);
   });
 
-  test("one-way platforms are passed from below and hold from above", () => {
-    const plank: Platform = { id: "p", x: 400, y: 520, w: 200, h: 24, kind: "oneway", material: "wood" };
-    const body = createPlayerBody({ x: 500, y: 600 });
-    const map = arena(FLOOR, plank);
-    run(body, map, SINGLE, 1, Button.jump);
-    run(body, map, SINGLE, 80, 0);
+  test("a jump beside a solid platform is not stopped by the head or the body", () => {
+    const body = createPlayerBody({ x: 370, y: 600 });
+    run(body, arena(FLOOR, plate("solid")), SINGLE, 1, Button.jump | Button.right);
+    run(body, arena(FLOOR, plate("solid")), SINGLE, 45, Button.right);
     assert.equal(body.y, 520);
+    assert.ok(body.x > 450);
   });
 
-  test("crouch + jump drops through one-way platforms but not solid ones", () => {
-    const plank: Platform = { id: "p", x: 400, y: 520, w: 200, h: 24, kind: "oneway", material: "wood" };
-    const map = arena(FLOOR, plank);
-    const body = createPlayerBody({ x: 500, y: 520 });
-    run(body, map, DOUBLE, 1, Button.crouch | Button.jump);
-    run(body, map, DOUBLE, 60, 0);
+  test("pressing down drops one platform at a time, through any kind", () => {
+    for (const kind of ["solid", "oneway"] as const) {
+      const map = arena(FLOOR, plate(kind, 400), plate(kind, 500));
+      const body = createPlayerBody({ x: 500, y: 400 });
+      run(body, map, DOUBLE, 60, Button.crouch);
+      assert.equal(body.y, 500, "holding it does not fall further");
+      assert.equal(body.crouching, true);
+      run(body, map, DOUBLE, 1, 0);
+      run(body, map, DOUBLE, 60, Button.crouch);
+      assert.equal(body.y, 600);
+    }
+  });
+
+  test("with nothing below, down only crouches", () => {
+    const body = createPlayerBody({ x: 500, y: 600 });
+    run(body, arena(FLOOR, plate("oneway")), DOUBLE, 30, Button.crouch);
     assert.equal(body.y, 600);
-    assert.equal(run(body, map, DOUBLE, 1, Button.crouch | Button.jump), MovementEvent.jumped);
+    assert.equal(body.crouching, true);
   });
 
   test("terminal velocity is capped and never tunnels through thin floors", () => {
@@ -200,18 +208,6 @@ describe("collision", () => {
     }
     assert.equal(fastest, 850);
     assert.equal(body.y, 850);
-  });
-
-  test("a crouched player stays crouched under a low ceiling", () => {
-    const low: Platform = { id: "low", x: 520, y: 540, w: 200, h: 20, kind: "solid", material: "stone" };
-    const map = arena(FLOOR, low);
-    const body = createPlayerBody({ x: 490, y: 600 });
-    run(body, map, SINGLE, 60, Button.crouch | Button.right);
-    assert.ok(body.x > 520 && body.x < 720);
-    run(body, map, SINGLE, 1, 0);
-    assert.equal(body.crouching, true);
-    run(body, map, SINGLE, 200, Button.right);
-    assert.equal(body.crouching, false);
   });
 });
 

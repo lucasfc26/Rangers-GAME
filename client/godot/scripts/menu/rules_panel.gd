@@ -1,6 +1,7 @@
 class_name RulesPanel
 extends VBoxContainer
 ## Match rules built from the shared setting definitions, so every server setting has a control.
+## Only the arena is missing: it has its own screen, MapSelect.
 
 signal changed(patch: Dictionary)
 
@@ -10,6 +11,8 @@ var _controls: Dictionary[String, Control] = {}
 func _ready() -> void:
 	var group := ""
 	for definition: Dictionary in GameData.match_config()["settings"]:
+		if definition["key"] == "map":
+			continue
 		if definition["group"] != group:
 			group = definition["group"]
 			var heading := UiKit.heading(tr("group.%s" % group), 24, UiKit.RED.darkened(0.15))
@@ -70,7 +73,7 @@ func _stepper(key: String, definition: Dictionary) -> Control:
 func show_settings(settings: Dictionary, editable: bool) -> void:
 	for definition: Dictionary in GameData.match_config()["settings"]:
 		var key: String = definition["key"]
-		if not settings.has(key):
+		if not settings.has(key) or not _controls.has(key):
 			continue
 		var control := _controls[key]
 		match definition["type"]:

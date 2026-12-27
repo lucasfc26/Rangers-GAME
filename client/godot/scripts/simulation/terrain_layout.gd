@@ -48,39 +48,43 @@ static func _pieces(length: float, cell_size: float) -> int:
 	return maxi(1, floori(length / cell_size + 0.5))
 
 
-## `looks` has one digit per piece, as in ArenaState.terrain.
+## `looks` has one digit per piece, as in ArenaState.terrain. Pieces are joined downwards first and
+## then with equal neighbours, so nobody dropping through a platform lands inside it.
 static func merge(platforms: Array[ArenaMap.Platform], pieces: Array[Cell], looks: String) -> Array[ArenaMap.Platform]:
 	var merged: Array[ArenaMap.Platform] = []
-	var open: Array[ArenaMap.Platform] = []
-	var i := 0
-	while i < pieces.size():
-		var first := pieces[i]
-		if first.row == 0:
-			open = []
-		var runs: Array[ArenaMap.Platform] = []
-		var run: ArenaMap.Platform = null
-		while i < pieces.size() and pieces[i].platform == first.platform and pieces[i].row == first.row:
-			var cell := pieces[i]
-			if looks.unicode_at(i) - 48 == Look.GONE:
-				run = null
-			elif run != null:
-				run.w += cell.w
-			else:
-				run = platforms[cell.platform].part(cell.x, cell.y, cell.w, cell.h)
-				runs.append(run)
-			i += 1
-		var next: Array[ArenaMap.Platform] = []
-		for candidate: ArenaMap.Platform in runs:
-			var above: ArenaMap.Platform = null
-			for other: ArenaMap.Platform in open:
-				if other.x == candidate.x and other.w == candidate.w:
-					above = other
-					break
-			if above != null:
-				above.h += candidate.h
-				next.append(above)
-			else:
-				merged.append(candidate)
-				next.append(candidate)
-		open = next
+	var start := 0
+	for index: int in platforms.size():
+		var end := start
+		while end < pieces.size() and pieces[end].platform == index:
+			end += 1
+		var columns := pieces[end - 1].column + 1
+		# Stacks of the previous column that may still grow to the right.
+		var open: Array[ArenaMap.Platform] = []
+		for column: int in columns:
+			var stacks: Array[ArenaMap.Platform] = []
+			var stack: ArenaMap.Platform = null
+			for i: int in range(start + column, end, columns):
+				var cell := pieces[i]
+				if looks.unicode_at(i) - 48 == Look.GONE:
+					stack = null
+				elif stack != null:
+					stack.h += cell.h
+				else:
+					stack = platforms[index].part(cell.x, cell.y, cell.w, cell.h)
+					stacks.append(stack)
+			var next: Array[ArenaMap.Platform] = []
+			for candidate: ArenaMap.Platform in stacks:
+				var left: ArenaMap.Platform = null
+				for other: ArenaMap.Platform in open:
+					if other.y == candidate.y and other.h == candidate.h:
+						left = other
+						break
+				if left != null:
+					left.w += candidate.w
+					next.append(left)
+				else:
+					merged.append(candidate)
+					next.append(candidate)
+			open = next
+		start = end
 	return merged

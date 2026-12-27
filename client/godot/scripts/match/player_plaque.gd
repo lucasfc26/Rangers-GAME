@@ -61,9 +61,12 @@ func _draw() -> void:
 	else:
 		CartoonDraw.heart(self, Vector2(19, 40), 15.0, UiKit.RED)
 		draw_string(font, Vector2(32, 46), "×%d" % _lives, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.INK)
-	if _armed:
-		CartoonDraw.arrow(self, Vector2(SIZE.x - 9, 17), -0.35)
+	# The upper place shows what the next attack uses: a special weapon goes before the arrow.
 	if _weapon >= 0:
-		WeaponArt.weapon(self, GameData.weapon_kind(_weapon)["id"], Vector2(SIZE.x - 22, 40), -0.5, 0.55)
+		WeaponArt.weapon(self, GameData.weapon_kind(_weapon)["id"], Vector2(SIZE.x - 22, 19), -0.5, 0.6)
+		if _armed:
+			CartoonDraw.arrow(self, Vector2(SIZE.x - 12, 40), -0.35, 22.0)
+	elif _armed:
+		CartoonDraw.arrow(self, Vector2(SIZE.x - 9, 17), -0.35)
 	if _eliminations > 0:
 		draw_string(font, Vector2(SIZE.x - 78, 46), "⚔ %d" % _eliminations, HORIZONTAL_ALIGNMENT_RIGHT, 36, 14, UiKit.BROWN)

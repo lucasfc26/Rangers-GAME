@@ -5,6 +5,8 @@ extends RefCounted
 
 const MOVE_DEADZONE := 0.35
 const AIM_DEADZONE := 0.4
+## Down drops through platforms, so a stick held sideways must not reach it by accident.
+const DOWN_DEADZONE := 0.7
 
 ## Actions where a quick tap between two ticks must still count.
 const _TAPPED: Dictionary[StringName, int] = {
@@ -25,6 +27,7 @@ static func register_actions() -> void:
 	_bind(&"move_right", [_key(KEY_D), _key(KEY_RIGHT), _pad(JOY_BUTTON_DPAD_RIGHT), _axis(JOY_AXIS_LEFT_X, 1.0)])
 	_bind(&"jump", [_key(KEY_W), _key(KEY_SPACE), _key(KEY_UP), _pad(JOY_BUTTON_A)])
 	_bind(&"crouch", [_key(KEY_S), _key(KEY_DOWN), _pad(JOY_BUTTON_DPAD_DOWN), _axis(JOY_AXIS_LEFT_Y, 1.0)])
+	InputMap.action_set_deadzone(&"crouch", DOWN_DEADZONE)
 	_bind(&"sprint", [_key(KEY_SHIFT), _pad(JOY_BUTTON_LEFT_SHOULDER)])
 	_bind(&"attack", [_mouse(MOUSE_BUTTON_LEFT), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
 	_bind(&"interact", [_key(KEY_E), _pad(JOY_BUTTON_X)])

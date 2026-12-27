@@ -72,7 +72,7 @@ func _show_characters(page: Node2D) -> void:
 func _show_poses(page: Node2D) -> void:
 	page.add_child(_flat(Color("8fb6d8")))
 	var ids: Array = GameData.match_config()["characters"]
-	var names: Array[String] = ["run", "jump", "flip", "fall", "charge", "hurt", "throw aim", "throw", "pickup", "victory", "taunt", "death", "crouch", "back weapon"]
+	var names: Array[String] = ["run", "jump", "flip", "fall", "charge", "hurt", "throw aim", "throw", "pickup", "victory", "taunt", "death", "crouch", "weapon"]
 	for i: int in names.size():
 		var body := PlayerBody.at(Vector2.ZERO)
 		body.grounded = true
@@ -112,7 +112,7 @@ func _show_poses(page: Node2D) -> void:
 				view.die()
 			"crouch":
 				body.crouching = true
-			"back weapon":
+			"weapon":
 				view.weapon = "sword"
 		for step: int in 7:
 			view.pose(body, true, charge, 0.016)

@@ -38,7 +38,6 @@ func _run() -> void:
 	_check(list.ok() and list.body["rooms"].size() == 1, "the new room is in the list")
 	_friend.join_room(Settings.server_url, list.body["rooms"][0]["code"], {"name": "Friend"})
 	await _until("the friend", func() -> bool: return _friend.me() != null)
-	Net.send_settings({"map": "proving_grounds"})
 	var lobby := _screen() as Lobby
 	lobby._characters._cards["mage"].pressed.emit()
 	await _until("the friend to see the chosen character", func() -> bool:
@@ -47,6 +46,7 @@ func _run() -> void:
 	_friend.send_ready(true)
 	await _until("readiness", func() -> bool: return Net.state().players[_friend.session_id()].ready)
 	lobby._act()
+	await _choose_map()
 	await _load_match()
 	await _lose()
 	await _until("the results", func() -> bool: return Net.state().phase == "results")
@@ -73,6 +73,19 @@ func _run() -> void:
 
 func _screen() -> Node:
 	return get_tree().current_scene
+
+
+func _choose_map() -> void:
+	await _until("the choice of the arena", func() -> bool: return _screen() is MapSelect)
+	(_screen() as MapSelect)._back.pressed.emit()
+	await _until("the characters again", func() -> bool: return _screen() is Lobby and Net.state().phase == "lobby")
+	(_screen() as Lobby)._act()
+	await _until("the arenas again", func() -> bool: return _screen() is MapSelect)
+	var arenas := _screen() as MapSelect
+	arenas._cards["proving_grounds"].pressed.emit()
+	await _until("the friend to see the chosen arena", func() -> bool: return _friend.settings()["map"] == "proving_grounds")
+	await _until("the mark on the card", func() -> bool: return arenas._cards["proving_grounds"]._check.visible and not arenas._cards["skyfall"]._check.visible)
+	arenas._start.pressed.emit()
 
 
 func _load_match() -> void:

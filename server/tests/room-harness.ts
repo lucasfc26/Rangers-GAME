@@ -44,11 +44,18 @@ export function useServer(port: number) {
 export const me = (room: Session) => room.state.players.get(room.sessionId)!;
 
 /** Everyone but the host gets ready, the host starts, and the countdown runs out. */
+/** The host's two clicks: from the room to the arenas, and into the match. */
+export async function begin(host: Session): Promise<void> {
+  host.send("start");
+  await until("the choice of the arena", () => host.state.phase === "maps");
+  host.send("start");
+}
+
 export async function startMatch(host: Session, ...guests: Session[]): Promise<void> {
   for (const guest of guests) guest.send("ready", true);
   await until("readiness", () => guests.every((guest) => host.state.players.get(guest.sessionId)?.ready === true));
-  host.send("start");
-  await until("loading", () => [host, ...guests].every((room) => room.state.phase !== "lobby"));
+  await begin(host);
+  await until("loading", () => [host, ...guests].every((room) => room.state.phase !== "lobby" && room.state.phase !== "maps"));
   for (const room of [host, ...guests]) room.send("loading", 100);
   await until("the match", () => [host, ...guests].every((room) => room.state.phase === "playing"));
 }

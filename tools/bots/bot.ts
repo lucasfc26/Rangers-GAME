@@ -66,7 +66,7 @@ export class Bot {
         } else direction = -direction;
       }
       if (goal && goal.y < me.y - 50 && Math.abs(goal.x - me.x) < 180 && this.#tick % 12 === 0) buttons |= Button.jump;
-      if (goal && goal.y > me.y + 50 && Math.abs(goal.x - me.x) < 60 && this.#tick % 20 === 0) buttons |= Button.crouch | Button.jump;
+      if (goal && goal.y > me.y + 50 && Math.abs(goal.x - me.x) < 60 && this.#tick % 20 === 0) buttons |= Button.crouch;
       if (this.#random() < 0.012) buttons |= Button.jump;
     } else {
       if (this.#leap !== 0 && landing(this.#leap)) {
@@ -86,14 +86,14 @@ export class Bot {
     if (enemy) {
       const speed = ARROW.minSpeed + (ARROW.maxSpeed - ARROW.minSpeed) * Math.min(me.chargeTicks / ARROW.maxChargeTicks, 1);
       aim = lob(enemy.x - me.x, enemy.y - me.y, speed) + this.#error;
-      if (me.armed && me.chargeTicks < this.#releaseAt) buttons |= Button.attack;
+      if (me.armed && !me.hasWeapon && me.chargeTicks < this.#releaseAt) buttons |= Button.attack;
       if (me.armed && me.chargeTicks === 0) {
         this.#releaseAt = 25 + Math.floor(this.#random() * 47);
         this.#error = (this.#random() + this.#random() - 1) * this.#aimError;
       }
       if (me.hasWeapon && Math.abs(enemy.x - me.x) < 380) {
         this.#throwTicks += 1;
-        if (this.#throwTicks % 40 < 25) buttons |= Button.throw;
+        if (this.#throwTicks % 40 < 25) buttons |= Button.attack;
       }
     }
     return { buttons, aim: Math.max(-Math.PI, Math.min(Math.PI, aim)) };

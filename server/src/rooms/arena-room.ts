@@ -102,7 +102,10 @@ export class ArenaRoom extends Room<{ state: ArenaState; metadata: RoomNotice }>
       if (member && this.state.phase === "lobby" && (payload === 0 || payload === 1)) member.state.team = payload;
     });
     this.onMessage(ClientMessage.settings, (client, payload: unknown) => {
-      if (this.#isHost(client) && this.state.phase === "lobby") this.#applySettings(payload);
+      if (!this.#isHost(client)) return;
+      if (this.state.phase === "lobby") this.#applySettings(payload);
+      // The other rules were settled in the room.
+      else if (this.state.phase === "maps") this.#applySettings({ map: (payload as { map?: unknown } | null)?.map });
     });
     this.onMessage(ClientMessage.chat, (client, payload: unknown) => this.#chat(client, payload));
     this.onMessage(ClientMessage.loading, (client, payload: unknown) => {
@@ -112,7 +115,7 @@ export class ArenaRoom extends Room<{ state: ArenaState; metadata: RoomNotice }>
     });
     this.onMessage(ClientMessage.start, (client) => this.#requestStart(client));
     this.onMessage(ClientMessage.lobby, (client) => {
-      if (this.#isHost(client) && this.state.phase === "results") this.#returnToLobby();
+      if (this.#isHost(client) && (this.state.phase === "results" || this.state.phase === "maps")) this.#returnToLobby();
     });
     this.setFixedTimestep(() => this.#step(), MOVEMENT.tickRate);
     // #step sends the updates: their own timer drifts, and on Windows it only fires every 46 ms.
@@ -187,6 +190,7 @@ export class ArenaRoom extends Room<{ state: ArenaState; metadata: RoomNotice }>
     this.#members.delete(client.sessionId);
     this.state.players.delete(client.sessionId);
     this.#electHost();
+    if (this.state.phase === "maps" && this.#startProblem()) this.#returnToLobby();
   }
 
   #isHost(client: Client): boolean {
@@ -236,7 +240,7 @@ export class ArenaRoom extends Room<{ state: ArenaState; metadata: RoomNotice }>
   #chat(client: Client, payload: unknown): void {
     const member = this.#members.get(client.sessionId);
     const text = cleanText(payload, MATCH.chat.maxLength);
-    if (!member || this.state.phase !== "lobby" || text === "") return;
+    if (!member || (this.state.phase !== "lobby" && this.state.phase !== "maps") || text === "") return;
     if (this.state.tick - member.chattedAt < MATCH.chat.minGapTicks) {
       client.send(ServerMessage.notice, "chat_too_fast");
       return;
@@ -261,14 +265,17 @@ export class ArenaRoom extends Room<{ state: ArenaState; metadata: RoomNotice }>
     return null;
   }
 
+  /** From the room to the choice of the arena, and from there or from the results into a match. */
   #requestStart(client: Client): void {
-    if (!this.#isHost(client) || (this.state.phase !== "lobby" && this.state.phase !== "results")) return;
+    const { phase } = this.state;
+    if (!this.#isHost(client) || (phase !== "lobby" && phase !== "maps" && phase !== "results")) return;
     const problem = this.#startProblem();
     if (problem) {
       client.send(ServerMessage.notice, problem);
       return;
     }
-    this.#startMatch();
+    if (phase === "lobby") this.#setPhase("maps");
+    else this.#startMatch();
   }
 
   #startMatch(): void {
@@ -348,7 +355,10 @@ export class ArenaRoom extends Room<{ state: ArenaState; metadata: RoomNotice }>
     if (this.#loadingTicks < (waiting ? this.loading.maxTicks : this.loading.minTicks)) return;
     // The match scene is new in every match and counts its inputs from 1 again. Nobody sends any while
     // loading, so nothing from the previous match can arrive after this.
-    for (const { inputs } of this.#members.values()) inputs.reset();
+    for (const { state, inputs } of this.#members.values()) {
+      inputs.reset();
+      state.lastInputSeq = 0;
+    }
     this.state.countdown = this.countdownTicks;
     this.#setPhase("countdown");
   }

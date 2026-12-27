@@ -50,6 +50,27 @@ func _menus() -> void:
 	var practice := _show(Scenes.PRACTICE)
 	await _shoot("07_practice", 0.6)
 	practice.free()
+	await _guest()
+
+
+## The choice of the arena as seen by someone who is not the host.
+func _guest() -> void:
+	var host := NetworkSession.new()
+	add_child(host)
+	host.create_room(Settings.server_url, {"name": "Fernanda"}, {"map": "wildwood"})
+	await _until(func() -> bool: return host.me() != null)
+	Net.join_room(Settings.server_url, host.code(), {"name": "Lucas"})
+	await _until(func() -> bool: return Net.me() != null)
+	Net.send_ready(true)
+	await _until(func() -> bool: return host.state().players.size() == 2 and host.state().players[Net.session_id()].ready)
+	host.send_start()
+	await _until(func() -> bool: return Net.state().phase == "maps")
+	var arenas := _show(Scenes.MAP_SELECT)
+	await _shoot("09g_maps_guest", 0.6)
+	arenas.free()
+	Net.leave()
+	host.leave()
+	host.queue_free()
 
 
 ## The list with other people's rooms, and the windows over it.
@@ -72,6 +93,8 @@ func _rooms(page: RoomsPage) -> void:
 	await _until(func() -> bool: return guest.me() != null)
 	guest.send_ready(true)
 	await _until(func() -> bool: return hosts[0].state().players.has(guest.session_id()) and hosts[0].state().players[guest.session_id()].ready)
+	hosts[0].send_start()
+	await _until(func() -> bool: return hosts[0].state().phase == "maps")
 	hosts[0].send_start()
 	await page.refresh()
 	await _shoot("02_rooms", 0.4)
@@ -114,6 +137,16 @@ func _online() -> void:
 	lobby.free()
 	_friends[2].send_ready(true)
 	await _wait(0.3)
+	Net.send_start()
+	await _until(func() -> bool: return Net.state().phase == "maps")
+	var arenas := _show(Scenes.MAP_SELECT)
+	_friends[1].send_chat("Castelo!")
+	await _shoot("09e_maps", 0.6)
+	arenas._choose("neon_city")
+	await _shoot("09f_maps_other", 0.4)
+	arenas._choose("skyfall")
+	await _until(func() -> bool: return Net.settings()["map"] == "skyfall")
+	arenas.free()
 	Net.send_start()
 	await _until(func() -> bool: return Net.state().phase == "loading")
 	var loading := _show(Scenes.LOADING)

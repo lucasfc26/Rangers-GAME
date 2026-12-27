@@ -242,8 +242,9 @@ func _body_pieces(base: Transform2D) -> Array[Piece]:
 	var chest := base * _around(CHEST, 0.03 * sin(p.clock * 3.0) * (1.0 - minf(p.run, 1.0)), p.chest - CHEST)
 	var look := clampf(p.gaze.y, -1.0, 1.0) * 0.14 - 0.12 * _recoil / RECOIL_TIME - 0.2 * _hurt / HURT_TIME
 	var head := base * _around(NECK, look, p.head - HEAD)
-	if not weapon.is_empty() and not aiming_throw:
-		pieces.append(Piece.new(&"", base * Transform2D(-PI / 2.0 - 0.5, Vector2(0.8, 0.8), 0.0, p.chest + Vector2(-13.0, -10.0))))
+	if not weapon.is_empty() and _death <= 0.0:
+		# The bow waits on the back while a weapon is in hand.
+		pieces.append(Piece.new(&"bow", base * Transform2D(PI + 0.35, Vector2(0.9, 0.9), 0.0, p.chest + Vector2(-9.0, -4.0))))
 	if _art.has(&"back"):
 		# Cloth and hair trail behind the motion and lift while falling.
 		var trail := clampf(p.forward, -1.0, 1.2) * 0.28 + maxf(-p.rise, 0.0) * 0.35 + sin(p.clock * 6.0) * (0.03 + 0.05 * minf(p.run, 1.0))
@@ -296,7 +297,7 @@ func _add_arm(pieces: Array[Piece], base: Transform2D, shoulder: Vector2, hand: 
 
 
 func _shows_bow() -> bool:
-	return _death <= 0.0 and _free_hands <= 0.5 and not aiming_throw and _throw <= 0.0 and _pickup <= 0.0
+	return _death <= 0.0 and _free_hands <= 0.5 and weapon.is_empty() and _throw <= 0.0 and _pickup <= 0.0
 
 
 func _back_hand() -> Vector2:
@@ -331,6 +332,10 @@ func _arm_pieces(base: Transform2D) -> Array[Piece]:
 		_add_arm(pieces, base, shoulder, hand)
 	elif _pickup > 0.0:
 		_add_arm(pieces, base, shoulder, shoulder + Vector2(17.0 * _facing, 14.0))
+	elif not weapon.is_empty():
+		var held := _aim_transform() * Vector2(19.0, 5.0)
+		pieces.append(Piece.new(&"", Transform2D(_aim - _facing * 0.6, held)))
+		_add_arm(pieces, base, shoulder, held)
 	else:
 		var aim := _aim_transform()
 		var bend := Vector2(1.0 + 0.35 * _draw_strength, 1.0 - 0.08 * _draw_strength)

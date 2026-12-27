@@ -9,6 +9,8 @@ var input_buttons: int = 0
 var input_aim: float = 0.0
 var charge_ticks: int = 0
 var pickup_buffer_ticks: int = 0
+## Carries a special weapon, which takes the place of the bow until it is thrown.
+var hands_full: bool = false
 ## MovementSimulation.EVENT_* mask from the latest step.
 var movement_events: int = 0
 

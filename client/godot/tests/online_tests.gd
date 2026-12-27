@@ -62,6 +62,13 @@ func _until(what: String, condition: Callable, seconds: float = 8.0) -> bool:
 	return _check(true, what)
 
 
+## The host's two clicks: from the room to the arenas, and into the match.
+func _begin(host: NetworkSession) -> void:
+	host.send_start()
+	await _until("the choice of the arena", func() -> bool: return host.state().phase == "maps")
+	host.send_start()
+
+
 func _session() -> NetworkSession:
 	var session := NetworkSession.new()
 	add_child(session)
@@ -115,7 +122,7 @@ func _test_room_for_eight() -> void:
 	await _until("everyone to be ready", func() -> bool:
 		return host.state().players.values().filter(func(p: ArenaState.PlayerState) -> bool: return p.ready).size() == 7
 	)
-	host.send_start()
+	await _begin(host)
 	await _until("everyone to start loading", func() -> bool:
 		return guests.all(func(g: NetworkSession) -> bool: return g.state().phase == "loading")
 	)
@@ -139,7 +146,7 @@ func _test_match_with_latency() -> void:
 	await _until("the friend", func() -> bool: return friend.me() != null)
 	friend.send_ready(true)
 	await _until("readiness", func() -> bool: return Net.state().players.has(friend.session_id()) and Net.state().players[friend.session_id()].ready)
-	Net.send_start()
+	await _begin(Net)
 	await _until("loading", func() -> bool: return Net.state().phase == "loading" and friend.state().phase == "loading")
 	Net.send_loading(100)
 	friend.send_loading(100)

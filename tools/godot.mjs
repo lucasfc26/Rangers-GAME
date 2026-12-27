@@ -22,13 +22,15 @@ function findGodot() {
   return "godot";
 }
 
-function newestScript(dir) {
+/** When the last script changed, or Infinity while a picture or font was never imported. */
+function newestSource(dir) {
   let newest = 0;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.name.startsWith(".")) continue;
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) newest = Math.max(newest, newestScript(path));
+    if (entry.isDirectory()) newest = Math.max(newest, newestSource(path));
     else if (entry.name.endsWith(".gd")) newest = Math.max(newest, statSync(path).mtimeMs);
+    else if (/\.(webp|png|svg|ttf|otf|wav|ogg)$/.test(entry.name) && !existsSync(`${path}.import`)) return Infinity;
   }
   return newest;
 }
@@ -44,7 +46,7 @@ function run(args, stdio = "inherit") {
 
 // Godot resolves class_name through a cache that only the editor or an import pass rebuilds.
 const cache = join(project, ".godot/global_script_class_cache.cfg");
-if (!existsSync(cache) || statSync(cache).mtimeMs < newestScript(project)) {
+if (!existsSync(cache) || statSync(cache).mtimeMs < newestSource(project)) {
   const status = run(["--headless", "--import"], ["ignore", "ignore", "inherit"]);
   if (status !== 0) process.exit(status);
 }

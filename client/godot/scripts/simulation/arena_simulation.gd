@@ -139,7 +139,7 @@ func _step_player(player: Combatant) -> void:
 	elif player.pickup_buffer_ticks > 0:
 		player.pickup_buffer_ticks -= 1
 
-	if arrow == null:
+	if arrow == null or player.hands_full:
 		player.charge_ticks = 0
 	elif player.input_buttons & PlayerButtons.ATTACK:
 		player.charge_ticks = mini(player.charge_ticks + 1, _arrow.max_charge_ticks)

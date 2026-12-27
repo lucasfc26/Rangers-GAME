@@ -61,20 +61,28 @@ export class WeaponSystem {
     for (const fighter of this.#context.fighters) this.#handleButtons(fighter);
     this.#resolvePickups();
     for (const weapon of [...this.weapons.values()]) this.#stepWeapon(weapon);
+    for (const fighter of this.#context.fighters) fighter.combatant.handsFull = this.heldBy(fighter.slot) !== undefined;
   }
 
+  /** A weapon in hand takes the place of the arrow: the attack button aims it and release throws it. */
   #handleButtons(fighter: Fighter): void {
     const { body, input } = fighter.combatant;
-    const wasAiming = fighter.aimingThrow;
+    const wasAttacking = fighter.holdingAttack;
     const wasDiscarding = fighter.holdingDiscard;
-    fighter.aimingThrow = body.alive && (input.buttons & Button.throw) !== 0;
+    fighter.holdingAttack = body.alive && (input.buttons & (Button.attack | Button.throw)) !== 0;
     fighter.holdingDiscard = body.alive && (input.buttons & Button.discard) !== 0;
     if (fighter.throwCooldown > 0) fighter.throwCooldown -= 1;
-    if (!body.alive) return;
     const weapon = this.heldBy(fighter.slot);
-    if (!weapon) return;
+    if (!body.alive || !weapon) {
+      fighter.aimingThrow = false;
+      return;
+    }
+    const wasAiming = fighter.aimingThrow;
+    // Only a new press aims, so picking a weapon up with the bow drawn does not throw it away.
+    fighter.aimingThrow = fighter.holdingAttack && (wasAiming || !wasAttacking);
     if (wasAiming && !fighter.aimingThrow && fighter.throwCooldown === 0) this.#throw(weapon, fighter);
     else if (fighter.holdingDiscard && !wasDiscarding) {
+      fighter.aimingThrow = false;
       this.dropWeaponOf(fighter);
       weapon.discardedBy = fighter.slot;
       weapon.discardedTicks = DISCARD_TICKS;

@@ -37,43 +37,41 @@ export function layoutCells(platforms: readonly Platform[], cellSize: number): C
 }
 
 /**
- * Collision rectangles for the pieces that are left. Neighbours are merged, so an undamaged
- * platform collides exactly like the original and there are no seams to slip through.
+ * Collision rectangles for the pieces that are left. Pieces are joined downwards first and then
+ * with equal neighbours, so an undamaged platform collides exactly like the original and the only
+ * tops are the ones that can be seen: nobody dropping through a platform lands inside it.
  */
 export function mergeCells(platforms: readonly Platform[], cells: readonly CellLayout[], alive: readonly boolean[]): Platform[] {
   const merged: Platform[] = [];
-  let i = 0;
-  while (i < cells.length) {
-    const { platform } = cells[i]!;
-    const source = platforms[platform]!;
-    // Runs of the previous row that may still grow downwards.
+  let start = 0;
+  platforms.forEach((source, platform) => {
+    let end = start;
+    while (end < cells.length && cells[end]!.platform === platform) end += 1;
+    const columns = cells[end - 1]!.column + 1;
+    // Stacks of the previous column that may still grow to the right.
     let open: Platform[] = [];
-    while (i < cells.length && cells[i]!.platform === platform) {
-      const { row } = cells[i]!;
-      const runs: Platform[] = [];
-      let run: Platform | null = null;
-      for (; i < cells.length && cells[i]!.platform === platform && cells[i]!.row === row; i++) {
+    for (let column = 0; column < columns; column++) {
+      const stacks: Platform[] = [];
+      let stack: Platform | null = null;
+      for (let i = start + column; i < end; i += columns) {
         const cell = cells[i]!;
-        if (!alive[i]) run = null;
-        else if (run) run.w += cell.w;
+        if (!alive[i]) stack = null;
+        else if (stack) stack.h += cell.h;
         else {
-          run = { ...source, x: cell.x, y: cell.y, w: cell.w, h: cell.h };
-          runs.push(run);
+          stack = { ...source, x: cell.x, y: cell.y, w: cell.w, h: cell.h };
+          stacks.push(stack);
         }
       }
       const next: Platform[] = [];
-      for (const candidate of runs) {
-        const above = open.find((o) => o.x === candidate.x && o.w === candidate.w);
-        if (above) {
-          above.h += candidate.h;
-          next.push(above);
-        } else {
-          merged.push(candidate);
-          next.push(candidate);
-        }
+      for (const candidate of stacks) {
+        const left = open.find((o) => o.y === candidate.y && o.h === candidate.h);
+        if (left) left.w += candidate.w;
+        else merged.push(candidate);
+        next.push(left ?? candidate);
       }
       open = next;
     }
-  }
+    start = end;
+  });
   return merged;
 }

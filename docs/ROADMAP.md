@@ -16,7 +16,7 @@ All eight milestones of the brief are implemented.
 ## Not verified
 
 - **People playing.** Movement feel, balance, match length, readability and sound have only been judged by tests, bots and screenshots.
-- **A real server.** The Docker stack ran on a local PC with a self-signed certificate, never on the VPS or with Let's Encrypt.
+- **Full rooms on the real server.** Version 1.5.0 runs on the VPS and rooms work; how it copes with many full rooms has only been measured on a local PC.
 - **Titles on PostgreSQL.** Migration `002_titles.sql` and the new history query have only been read, not run: Docker did not start on the development PC. The same store tests pass on `FileStore`. Run them with `TEST_DATABASE_URL` before updating a server.
 - **Gamepads.** Bindings exist; no controller was available.
 - **Other computers.** The build ran on one Windows 11 PC. It is not code-signed, so Windows SmartScreen will warn.

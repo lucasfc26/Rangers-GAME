@@ -8,7 +8,7 @@ const FRAME_LIMITS: Dictionary[int, String] = {30: "30", 60: "60", 120: "120", 0
 func _ready() -> void:
 	add_theme_constant_override(&"separation", 18)
 	var audio := section(self, "settings.audio")
-	for bus: String in ["music", "effects", "interface"]:
+	for bus: String in ["master", "music", "effects", "interface"]:
 		_add_volume(audio, bus)
 	var graphics := section(self, "settings.graphics")
 	graphics.add_child(UiKit.label(tr("settings.frame_rate"), 20))
@@ -55,13 +55,13 @@ func _add_volume(rows: VBoxContainer, bus: String) -> void:
 	slider.value_changed.connect(func(value: float) -> void:
 		Settings.set(property, value)
 		# Moving the slider of something switched off on the first screen switches it on again.
-		if bus != "interface":
+		if bus in ["music", "effects"]:
 			Settings.set("%s_on" % bus, true)
 		percent.text = "%d%%" % roundi(100.0 * value)
 		Sound.apply_volumes()
 		if bus == "effects":
 			Sound.play("arrow_wood")
-		elif bus == "interface":
+		elif bus in ["master", "interface"]:
 			Sound.play_interface("click")
 	)
 	slider.drag_ended.connect(func(_changed: bool) -> void: Settings.save())

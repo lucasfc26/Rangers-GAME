@@ -22,7 +22,7 @@ function duel(id: WeaponId, settings = {}): { match: Match; a: Fighter; b: Fight
 }
 
 function throwWeapon(match: Match, fighter: Fighter, aim: number): void {
-  press(fighter, Button.throw, aim);
+  press(fighter, Button.attack, aim);
   run(match, 2);
   assert.ok(match.weapons.heldBy(fighter.slot), "holding the button only aims");
   press(fighter, 0, aim);
@@ -39,10 +39,36 @@ for (const id of ["hammer", "dagger", "sword", "axe", "spear"] as const) {
     assert.ok(types(events).includes("shatter"));
     assert.equal(match.weapons.weapons.size, 0);
     assert.ok(events.some((e) => e.type === "hit" && e.what === id && e.by === a.slot));
-    assert.ok(match.arena.arrowHeldBy(a.slot), "the arrow slot is independent");
+    assert.ok(match.arena.arrowHeldBy(a.slot), "the arrow is still there for the next shot");
     assert.equal(a.arrowsHit, 0);
   });
 }
+
+test("a weapon takes the place of the arrow until it is thrown", () => {
+  const { match, a } = duel("sword");
+  throwWeapon(match, a, -0.08);
+  assert.equal(a.arrowsFired, 0);
+  press(a, Button.attack, -0.08);
+  run(match, 20);
+  assert.ok(a.combatant.chargeTicks > 10, "then the bow draws again");
+  press(a, 0, -0.08);
+  run(match, 1);
+  assert.equal(a.arrowsFired, 1);
+});
+
+test("picking a weapon up with the bow drawn neither shoots nor throws", () => {
+  const { match, a, weapon } = duel("sword");
+  match.weapons.dropWeaponOf(a);
+  press(a, Button.attack);
+  run(match, 10);
+  press(a, Button.attack | Button.interact);
+  run(match, 5);
+  assert.equal(weapon.holder, a.slot);
+  press(a, 0);
+  run(match, 5);
+  assert.equal(weapon.holder, a.slot);
+  assert.equal(a.arrowsFired, 0);
+});
 
 test("a missed weapon stays collectible for anyone, then fades", () => {
   const { match, a, b, weapon } = duel("sword");

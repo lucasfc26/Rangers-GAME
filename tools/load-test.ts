@@ -59,6 +59,8 @@ async function fill(index: number): Promise<Session[]> {
   while ([...host.state.players.values()].filter((p) => p.ready).length < guests.length) await wait(10);
   host.send("start");
   while (host.state.phase === "lobby") await wait(10);
+  host.send("start");
+  while (host.state.phase === "maps") await wait(10);
   for (const session of sessions) session.send("loading", 100);
   while (host.state.phase !== "playing") await wait(10);
   return sessions;
