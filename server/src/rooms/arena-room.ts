@@ -19,6 +19,7 @@ import { InputQueue } from "../networking/input-queue.ts";
 import { Match } from "../simulation/match.ts";
 import { unlockedBy } from "../persistence/player-summary.ts";
 import type { Store } from "../persistence/store.ts";
+import type { MaselPlatform } from "../platform/masel.ts";
 import { ArenaState, PlayerState } from "./arena-state.ts";
 import { cleanText, parseProfile } from "./player-profile.ts";
 import { publishArrows, publishEnvironment, publishFighter, publishItems } from "./publish.ts";
@@ -51,6 +52,8 @@ interface Seat {
 export class ArenaRoom extends Room<{ state: ArenaState; metadata: RoomNotice }> {
   /** Where results are saved. Matches work without one. */
   static store: Store | null = null;
+  /** Told about achievements when the game runs beside the MaselCorp store. */
+  static platform: MaselPlatform | null = null;
 
   override maxClients = LIMITS.maxPlayers;
   override maxMessagesPerSecond = LIMITS.maxMessagesPerSecond;
@@ -382,7 +385,10 @@ export class ArenaRoom extends Room<{ state: ArenaState; metadata: RoomNotice }>
     const accounts = this.#accounts;
     ArenaRoom.store
       .recordMatch({ map, mode, results, accounts })
-      .then(() => this.#announceAchievements(new Set(accounts.values())))
+      .then(() => {
+        for (const accountId of new Set(accounts.values())) void ArenaRoom.platform?.syncPlayer(accountId);
+        return this.#announceAchievements(new Set(accounts.values()));
+      })
       .catch((error: unknown) => console.error("Could not save a match:", error));
   }
 

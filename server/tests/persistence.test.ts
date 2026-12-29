@@ -42,6 +42,10 @@ async function checkStore(store: Store): Promise<void> {
   assert.ok(Date.now() - Date.parse(playedAt) < 60_000);
   assert.equal((await store.findByToken(ana.token))!.title, "");
   await store.setTitle(ana.account.id, "first_blood");
+  assert.equal(await store.maselPlayer(ana.account.id), null);
+  const eva = await store.enterMasel("masel-eva", { name: "Eva", character: "mage" });
+  await store.setTitle(eva.account.id, "hunter");
+  assert.deepEqual(await store.maselPlayer(eva.account.id), { userId: "masel-eva", title: "hunter" });
   assert.equal((await store.findByToken(ana.token))!.title, "first_blood");
   assert.deepEqual((await store.ranking(10)).map((e) => [e.name, e.wins, e.eliminations]), [["Rui", 1, 6], ["Ana B", 1, 2]]);
   await store.close();

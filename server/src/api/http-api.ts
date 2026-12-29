@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { MATCH } from "@arrow-chaos/shared";
 import { achievementsOf, charactersOf, statisticsOf, unlockedBy } from "../persistence/player-summary.ts";
 import type { Account, Store } from "../persistence/store.ts";
+import { type MaselLogin, MaselPlatform } from "../platform/masel.ts";
 import { parseProfile } from "../rooms/player-profile.ts";
 
 const MAX_BODY = 4096;
@@ -23,14 +24,9 @@ class HttpError extends Error {
  * Accounts, statistics and ranking. Separate from the game rooms, which only share the store.
  * trustProxy believes X-Real-IP: only behind a proxy that always sets it.
  */
-export interface MaselLogin {
-  apiUrl: string;
-  clientId: string;
-  clientSecret: string;
-}
-
 export function createApi(store: Store, { trustProxy = false, masel = null }: { trustProxy?: boolean; masel?: MaselLogin | null } = {}): Server {
   const created = new Map<string, number[]>();
+  const platform = masel && new MaselPlatform(masel, store);
 
   function limitCreation(request: IncomingMessage): void {
     const forwarded = trustProxy ? request.headers["x-real-ip"] : undefined;
@@ -68,6 +64,7 @@ export function createApi(store: Store, { trustProxy = false, masel = null }: { 
           { name: player.username, character: MATCH.characters[0]! },
         );
         const { account: made, token } = await store.enterMasel(player.userId, profile);
+        void platform?.syncPlayer(made.id);
         return [200, { token, profile: { name: made.name, character: made.character } }];
       }
       case "GET /api/me": {
@@ -91,6 +88,7 @@ export function createApi(store: Store, { trustProxy = false, masel = null }: { 
             throw new HttpError(403, "title locked");
           }
           await store.setTitle(current.id, title);
+          void platform?.syncPlayer(current.id);
         }
         await store.updateProfile(current.id, profile);
         return [200, { profile: { ...profile, title } }];

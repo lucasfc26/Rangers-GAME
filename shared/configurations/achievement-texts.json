@@ -1,0 +1,74 @@
+{
+  "first_blood": {
+    "name": "Primeiro Sangue",
+    "description": "Elimine um adversário."
+  },
+  "hunter": {
+    "name": "Caçada Aberta",
+    "description": "Elimine 25 adversários."
+  },
+  "slayer": {
+    "name": "Terror da Arena",
+    "description": "Elimine 100 adversários."
+  },
+  "triple": {
+    "name": "Três de Uma Vez",
+    "description": "Elimine 3 adversários em uma partida."
+  },
+  "rampage": {
+    "name": "Fúria Total",
+    "description": "Elimine 5 adversários em uma partida."
+  },
+  "marksman": {
+    "name": "Mão Firme",
+    "description": "Acerte 50 flechas."
+  },
+  "sharpshooter": {
+    "name": "Elite do Arco",
+    "description": "Termine 5 partidas com pelo menos 50% de precisão e 8 flechas atiradas."
+  },
+  "first_win": {
+    "name": "De Pé até o Fim",
+    "description": "Vença uma partida."
+  },
+  "champion": {
+    "name": "Glória da Arena",
+    "description": "Vença 25 partidas."
+  },
+  "many_faces": {
+    "name": "Muitas Caras",
+    "description": "Jogue uma partida com cada um dos 8 personagens."
+  },
+  "master_of_all": {
+    "name": "Domínio Total",
+    "description": "Vença uma partida com cada um dos 8 personagens."
+  },
+  "true_hero": {
+    "name": "Ranger de Lenda",
+    "description": "Vença 10 partidas com o mesmo personagem."
+  },
+  "on_fire": {
+    "name": "Pegando Fogo",
+    "description": "Vença 3 partidas seguidas."
+  },
+  "team_player": {
+    "name": "Juntos Somos Mais",
+    "description": "Vença 5 batalhas em equipes."
+  },
+  "full_house": {
+    "name": "Casa Cheia",
+    "description": "Vença uma partida com 8 jogadores."
+  },
+  "explorer": {
+    "name": "Volta ao Mundo",
+    "description": "Vença em 4 arenas diferentes."
+  },
+  "chaos_ruler": {
+    "name": "Alma do Caos",
+    "description": "Vença 3 partidas no modo Caos."
+  },
+  "veteran": {
+    "name": "Lenda Viva",
+    "description": "Termine 50 partidas."
+  }
+}

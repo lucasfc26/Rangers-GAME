@@ -18,6 +18,8 @@ The game runs under `/rangers` of the store's site, and only people who open it 
 3. The host's Nginx removes `/rangers` and forwards `/rangers/api/` to `127.0.0.1:8093` and everything else, WebSockets included, to `127.0.0.1:8092`.
 4. Check: `https://games.maselcorp.com.br/rangers/rooms` answers with `"version"` equal to the one in `shared/protocols/protocol.json`.
 
+Achievements and titles show on the player's store profile. The API sends their names to the store when it starts; there is nothing to register by hand. After each match, login or change of title the server sends what the player has unlocked so far, so a report lost while the store was down is made up by the next one.
+
 Update the server first, then publish the new Windows build.
 
 ## On its own Ubuntu 24.04 VPS

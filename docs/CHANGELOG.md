@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Achievements and the title in use appear on the player's MaselCorp profile. Server only: the game does not need an update.
+
 ## 1.6.0 – 2026-12-27
 
 - New screen after the characters: the host chooses the arena from its illustrations. Everyone sees the choice at once and can still talk. The arena is no longer in the match rules. A rematch stays in the same arena.

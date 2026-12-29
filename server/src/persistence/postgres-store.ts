@@ -53,6 +53,15 @@ export class PostgresStore implements Store {
     return { account: { id: rows[0]!.id, name, character, title: "" }, token };
   }
 
+  async maselPlayer(accountId: string) {
+    const { rows } = await this.#pool.query<{ userId: string; title: string }>(
+      `SELECT a.masel_user_id AS "userId", p.title FROM accounts a JOIN profiles p ON p.account_id = a.id
+       WHERE a.id = $1 AND a.masel_user_id IS NOT NULL`,
+      [accountId],
+    );
+    return rows[0] ?? null;
+  }
+
   async findByToken(token: string): Promise<Account | null> {
     const { rows } = await this.#pool.query<Account>(
       `SELECT a.id, p.name, p.character, p.title FROM accounts a JOIN profiles p ON p.account_id = a.id WHERE a.token_hash = $1`,

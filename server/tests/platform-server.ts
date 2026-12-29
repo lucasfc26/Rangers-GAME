@@ -7,7 +7,7 @@ import { ArenaRoom } from "../src/rooms/arena-room.ts";
 
 /**
  * The game as it runs in production: under /rangers behind a proxy, only for accounts, which come from
- * the launch token of a platform. The platform here is a stand-in that knows one token.
+ * the launch token of a platform. The platform here is a stand-in that knows one token and takes every report.
  */
 const LAUNCH_TOKEN = "launch-token-for-tests-only";
 const port = Number(process.env.PORT);
@@ -20,7 +20,7 @@ ArenaRoom.store = store;
 createServer(async (incoming, response) => {
   const chunks: Buffer[] = [];
   for await (const chunk of incoming as AsyncIterable<Buffer>) chunks.push(chunk);
-  const known = JSON.parse(Buffer.concat(chunks).toString()).token === LAUNCH_TOKEN;
+  const known = !incoming.url?.endsWith("/auth/validate") || JSON.parse(Buffer.concat(chunks).toString()).token === LAUNCH_TOKEN;
   response.writeHead(known ? 200 : 401, { "content-type": "application/json" });
   response.end(JSON.stringify(known ? { userId: "u1", username: "ana", displayName: "Ana" } : { error: "expired" }));
 }).listen(platformPort);

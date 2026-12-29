@@ -4,6 +4,7 @@ import { createGameServer } from "./app.ts";
 import { MAPS } from "./maps/map-registry.ts";
 import { validateMap } from "./maps/map-validation.ts";
 import { openStore } from "./persistence/open-store.ts";
+import { maselFromEnv, MaselPlatform } from "./platform/masel.ts";
 import { ArenaRoom } from "./rooms/arena-room.ts";
 
 for (const map of MAPS.values()) {
@@ -14,6 +15,8 @@ for (const map of MAPS.values()) {
 const port = Number(process.env.PORT ?? 2567);
 const store = await openStore();
 ArenaRoom.store = store;
+const masel = maselFromEnv();
+if (masel) ArenaRoom.platform = new MaselPlatform(masel, store);
 const server = createGameServer();
 server.onShutdown(() => store.close());
 await server.listen(port);

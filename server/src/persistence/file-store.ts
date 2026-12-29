@@ -54,6 +54,11 @@ export class FileStore implements Store {
     return { account, token };
   }
 
+  async maselPlayer(accountId: string) {
+    const found = this.#contents.accounts.find((a) => a.id === accountId);
+    return found?.maselUserId ? { userId: found.maselUserId, title: found.title ?? "" } : null;
+  }
+
   async findByToken(token: string): Promise<Account | null> {
     const hash = hashToken(token);
     const found = this.#contents.accounts.find((a) => a.tokenHash === hash);
